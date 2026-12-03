@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addImportedPieces, blockingReason, canAddToOrder, describeMeasures, isBlankGroup, revalidationBody, rowsToPieces,
+  addImportedPieces, blockingReason, canAddToOrder, describeMeasures, importQuantityError, isBlankGroup, revalidationBody, rowsToPieces,
 } from '../../src/features/orders/bulkImportModel.js';
 
 const valid = (fila, tipo_forma, medidas, cantidad = 1) => ({
@@ -17,6 +17,17 @@ const circle = valid(3, 'CIRCUNFERENCIA', { radius_mm: 150 }, 2);
 const polygon = valid(4, 'POLIGONO_CONVEXO', { vertices_mm: [[0, 0], [120, 0], [40, 138.56], [-80, 138.56]] });
 const preview = filas => ({ archivo: 'piezas.csv', filas });
 const material = { tipo_vidrio_id: '7', espesor: '5.5' };
+
+test('rechaza importaciones fuera del límite sin modificar el pedido', () => {
+  for (const [current, incoming, valid] of [[0,500,true],[0,501,false],[250,250,true],
+    [250,251,false],[499,1,true],[499,2,false]]) {
+    const groups = current ? [{ tipo_vidrio_id: '7', espesor: '5.5', piezas: [{ cantidad: current, dimensiones: { width_mm: 10 } }] }] : [];
+    const pieces = [{ cantidad: incoming, dimensiones: { width_mm: 10 } }];
+    const snapshot = JSON.stringify({ groups, pieces });
+    assert.equal(importQuantityError(groups, pieces) === '', valid);
+    assert.equal(JSON.stringify({ groups, pieces }), snapshot);
+  }
+});
 
 test('describe las medidas de cada forma en mm y sin medidas en filas observadas', () => {
   assert.equal(describeMeasures(rectangle), '800 × 600 mm');

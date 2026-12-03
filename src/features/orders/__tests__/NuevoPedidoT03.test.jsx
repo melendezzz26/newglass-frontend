@@ -158,7 +158,7 @@ describe('HU-012 T03 con HU-006 multimaterial y HU-007 real', () => {
     expect(screen.getByRole('button', { name: 'Guardando…' })).toBeDisabled();
     expect(screen.getAllByLabelText('Tipo de vidrio')[0]).toBeDisabled();
     expect(screen.getAllByRole('button', { name: 'Eliminar pieza' })[0]).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Cancelar', exact: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancelar pedido', exact: true })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cambiar cliente' })).toBeDisabled();
     expect(JSON.parse(posts()[0][1].body).piezas).toHaveLength(2);
     await act(async () => resolve(response({ id_pedido: 42, id_cliente: 41 }, 201)));

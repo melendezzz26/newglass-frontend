@@ -8,6 +8,11 @@ export const SHAPE_LABELS = {
   POLIGONO_CONVEXO: 'Polígono convexo',
 };
 
+// Mirrors the authoritative backend order limit.
+export const MAX_ORDER_UNITS = 500;
+export const orderUnitTotal = groups => groups.reduce((total, group) =>
+  total + group.piezas.reduce((sum, piece) => sum + Number(piece.cantidad || 0), 0), 0);
+
 const mm = value => `${Number(value)} mm`;
 
 export function describeMeasures(row) {
@@ -51,6 +56,17 @@ const blankPiece = piece => Object.values(piece.dimensiones ?? {}).every(value =
 
 // Un grupo sin material ni medidas es el borrador inicial del formulario: no se conserva.
 export const isBlankGroup = group => !group.tipo_vidrio_id && !group.espesor && group.piezas.every(blankPiece);
+
+export function importQuantityError(groups, pieces) {
+  if (pieces.some(piece => !Number.isInteger(Number(piece.cantidad)) || Number(piece.cantidad) < 1 || Number(piece.cantidad) > MAX_ORDER_UNITS)) {
+    return `Cada cantidad importada debe ser un entero de 1 a ${MAX_ORDER_UNITS}.`;
+  }
+  const current = groups.filter(group => !isBlankGroup(group));
+  if (orderUnitTotal(current) + pieces.reduce((sum, piece) => sum + Number(piece.cantidad), 0) > MAX_ORDER_UNITS) {
+    return `El pedido no puede superar ${MAX_ORDER_UNITS} unidades.`;
+  }
+  return '';
+}
 
 export function addImportedPieces(groups, material, pieces, newGroupId) {
   const sameMaterial = group => String(group.tipo_vidrio_id) === String(material.tipo_vidrio_id)

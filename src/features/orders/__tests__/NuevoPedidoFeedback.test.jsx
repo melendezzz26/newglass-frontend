@@ -42,13 +42,13 @@ describe('FormularioPedido — feedback compartido (TA-034)', () => {
     render(<FormularioPedido token="token-de-prueba" standalone />);
     await screen.findByText('Falta seleccionar cliente');
     await addRectangle();
-    fireEvent.click(screen.getByRole('button', { name: /^Cancelar$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Cancelar pedido$/ }));
     const dialog = screen.getByRole('alertdialog', { name: '¿Limpiar el pedido?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByLabelText('Ancho (mm)')).toHaveValue(1000);
     expect(screen.getByLabelText('Cliente seleccionado')).toHaveTextContent('Cliente prueba');
 
-    fireEvent.click(screen.getByRole('button', { name: /^Cancelar$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Cancelar pedido$/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar pedido' }));
     expect(screen.getByText('Falta seleccionar cliente')).toBeInTheDocument();
   });

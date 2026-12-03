@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { randomInt } from 'node:crypto';
 
 const apiOrigin = 'http://127.0.0.1:8017';
+const syntheticDni = testInfo => {
+  const project = testInfo.project.name === 'chromium-mobile' ? 1 : 0;
+  return `${project}${testInfo.workerIndex % 10}${testInfo.retry % 10}${String(randomInt(100000)).padStart(5, '0')}`;
+};
 test.beforeEach(async ({ page, baseURL }) => {
   await page.route('**/*', (route) => [baseURL, apiOrigin].includes(new URL(route.request().url()).origin)
     ? route.continue() : route.abort());
@@ -21,17 +26,36 @@ async function rectangle(page) {
   await page.getByLabel('Alto (mm)', { exact: true }).fill('200');
 }
 
-test('T03: alta contextual, bloqueo sin cliente, persistencia y lectura real', async ({ page }) => {
+test('un DNI incompleto no envía el registro', async ({ page }) => {
+  let posts = 0;
+  page.on('request', request => {
+    if (request.url() === `${apiOrigin}/api/clients` && request.method() === 'POST') posts++;
+  });
+  await page.getByRole('button', { name: 'Registrar nuevo cliente' }).click();
+  await page.getByLabel('Nombre o razón social', { exact: true }).fill('Cliente inválido');
+  await page.getByLabel('Tipo de documento').selectOption('DNI');
+  await page.getByLabel('Número de documento').fill('1234567');
+  await page.getByRole('button', { name: 'Registrar y seleccionar' }).click();
+  await expect(page.getByText('El DNI debe contener exactamente 8 dígitos.')).toBeVisible();
+  expect(posts).toBe(0);
+});
+
+test('T03: alta contextual, bloqueo sin cliente, persistencia y lectura real', async ({ page }, testInfo) => {
+  const documentNumber = syntheticDni(testInfo);
   await expect(page.getByText('Falta seleccionar cliente')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Agregar pieza', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Guardar pedido' })).toBeDisabled();
   await page.getByRole('button', { name: 'Registrar nuevo cliente' }).click();
   await page.getByLabel('Nombre o razón social', { exact: true }).fill('Cliente nuevo E2E');
+  await page.getByLabel('Tipo de documento').selectOption('DNI');
+  await page.getByLabel('Número de documento').fill(documentNumber);
+  await page.getByLabel('Teléfono / celular').fill('987654321');
   const created = page.waitForResponse((response) => response.url() === `${apiOrigin}/api/clients` && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Registrar y seleccionar' }).click();
   const clientResponse = await created;
   expect(clientResponse.status()).toBe(201);
   const client = await clientResponse.json();
+  expect(client.numero_documento).toBe(documentNumber);
   await expect(page.getByLabel('Cliente seleccionado', { exact: true })).toContainText(client.nombre_razon_social);
   await rectangle(page);
   const saved = page.waitForResponse((response) => response.url() === `${apiOrigin}/api/orders` && response.request().method() === 'POST');
@@ -60,20 +84,21 @@ test('T03: alta contextual, bloqueo sin cliente, persistencia y lectura real', a
 test('T03: duplicado controlado, búsqueda documental y cambio a cliente inactivo', async ({ page }) => {
   await page.getByRole('button', { name: 'Registrar nuevo cliente' }).click();
   await page.getByLabel('Nombre o razón social', { exact: true }).fill('Duplicado de prueba');
-  await page.getByLabel('Tipo de documento (opcional)').fill('TEST');
-  await page.getByLabel('Número de documento (opcional)').fill('DEMO-003');
+  await page.getByLabel('Tipo de documento').selectOption('DNI');
+  await page.getByLabel('Número de documento').fill('71234567');
+  await page.getByLabel('Teléfono / celular').fill('987654321');
   await page.getByRole('button', { name: 'Registrar y seleccionar' }).click();
   await expect(page.getByRole('alert')).toContainText('Ya existe un cliente');
   await expect(page.getByLabel('Nombre o razón social', { exact: true })).toHaveValue('Duplicado de prueba');
   await page.getByRole('button', { name: 'Volver a buscar' }).click();
   await page.getByLabel('Buscar por', { exact: true }).selectOption('document');
-  await page.getByLabel('Documento del cliente').fill('DEMO-003');
+  await page.getByLabel('Documento del cliente').fill('71234567');
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await page.getByRole('button', { name: 'Seleccionar Vidrios Norte' }).click();
   await rectangle(page);
   await page.getByRole('button', { name: 'Cambiar cliente' }).click();
   await expect(page.getByRole('button', { name: 'Guardar pedido' })).toBeDisabled();
-  await page.getByLabel('Documento del cliente').fill('DEMO-004');
+  await page.getByLabel('Documento del cliente').fill('71234568');
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
   await page.getByRole('button', { name: 'Seleccionar Cliente inactivo' }).click();
   await expect(page.getByLabel('Cliente seleccionado', { exact: true })).toContainText('Inactivo');
@@ -129,7 +154,7 @@ test('vidrios plegables conservan piezas, edición contraída, teclado y footer 
   expect(await footer.evaluate(element => getComputedStyle(element).position)).toBe('sticky');
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(modalBounds.y + modalBounds.height + 1);
   expect(bounds.y).toBeGreaterThanOrEqual(modalBounds.y);
-  await expect(footer.getByRole('button', { name: 'Cancelar', exact: true })).toBeInViewport();
+  await expect(footer.getByRole('button', { name: 'Descartar cambios', exact: true })).toBeInViewport();
   await expect(footer.getByRole('button', { name: 'Guardar cambios', exact: true })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

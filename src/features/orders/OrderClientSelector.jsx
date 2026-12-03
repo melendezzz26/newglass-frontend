@@ -17,6 +17,7 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const controller = useRef(null);
   const searchInput = useRef(null);
   const selected = useRef(null);
@@ -39,6 +40,11 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
   const search = async (event) => {
     event.preventDefault();
     if (busy || disabled || !query.trim()) return;
+    if (mode === 'document' && !/^(?:[0-9]{8}|[0-9]{11})$/.test(query.trim())) {
+      setFieldErrors({ search: 'Ingresa un DNI de 8 dígitos o un RUC de 11 dígitos.' });
+      return;
+    }
+    setFieldErrors({});
     controller.current?.abort();
     controller.current = new AbortController();
     setBusy(true);
@@ -55,6 +61,14 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
   const register = async (event) => {
     event.preventDefault();
     if (busy || disabled || !draft.nombre_razon_social.trim()) return;
+    const errors = {};
+    if (!draft.tipo_documento) errors.tipo_documento = 'Selecciona DNI o RUC.';
+    if (draft.tipo_documento && !(draft.tipo_documento === 'DNI' ? /^[0-9]{8}$/ : /^[0-9]{11}$/).test(draft.numero_documento.trim())) {
+      errors.numero_documento = `El ${draft.tipo_documento} debe contener exactamente ${draft.tipo_documento === 'DNI' ? 8 : 11} dígitos.`;
+    }
+    if (draft.telefono.trim() && !/^[0-9]{9}$/.test(draft.telefono.trim())) errors.telefono = 'El teléfono/celular debe contener exactamente 9 dígitos.';
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setBusy(true);
     setError('');
     controller.current = new AbortController();
@@ -90,15 +104,23 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
         <form onSubmit={register} aria-label="Registrar nuevo cliente">
           <h3>Registrar nuevo cliente</h3>
           <div className="ng-field-grid">
-            {Object.entries({ nombre_razon_social: 'Nombre o razón social', tipo_documento: 'Tipo de documento (opcional)',
-              numero_documento: 'Número de documento (opcional)', telefono: 'Teléfono (opcional)' }).map(([key, label]) => (
+            {Object.entries({ nombre_razon_social: 'Nombre o razón social', tipo_documento: 'Tipo de documento',
+              numero_documento: 'Número de documento', telefono: 'Teléfono / celular' }).map(([key, label]) => (
               <div className="ng-field" key={key}>
                 <label htmlFor={`client-${key}`}>{label}</label>
-                <input id={`client-${key}`} className="ng-control" value={draft[key]}
+                {key === 'tipo_documento' ? <select id={`client-${key}`} className="ng-control" value={draft[key]} disabled={disabled || busy}
+                  aria-invalid={!!fieldErrors[key]} aria-describedby={fieldErrors[key] ? `client-${key}-error` : undefined}
+                  onChange={(event) => { setDraft({ ...draft, tipo_documento: event.target.value, numero_documento: '' }); setFieldErrors({}); }}>
+                  <option value="" disabled>Selecciona un tipo</option><option value="DNI">DNI</option><option value="RUC">RUC</option>
+                </select> : <input id={`client-${key}`} className="ng-control" value={draft[key]}
                   ref={key === 'nombre_razon_social' ? nameInput : undefined}
                   type={key === 'telefono' ? 'tel' : 'text'} required={key === 'nombre_razon_social'}
-                  disabled={disabled || busy}
-                  onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
+                  inputMode={key === 'telefono' || key === 'numero_documento' ? 'numeric' : undefined}
+                  maxLength={key === 'telefono' ? 9 : key === 'numero_documento' ? (draft.tipo_documento === 'DNI' ? 8 : 11) : undefined}
+                  disabled={disabled || busy || key === 'numero_documento' && !draft.tipo_documento}
+                  aria-invalid={!!fieldErrors[key]} aria-describedby={fieldErrors[key] ? `client-${key}-error` : undefined}
+                  onChange={(event) => { setDraft({ ...draft, [key]: event.target.value }); setFieldErrors({ ...fieldErrors, [key]: '' }); }} />}
+                {fieldErrors[key] && <p id={`client-${key}-error`} role="alert">{fieldErrors[key]}</p>}
               </div>
             ))}
           </div>
@@ -125,7 +147,9 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
             <div className="ng-field">
               <label htmlFor="client-search">{mode === 'document' ? 'Documento del cliente' : 'Nombre del cliente'}</label>
               <input id="client-search" className="ng-control" ref={searchInput} value={query} disabled={disabled || busy}
-                onChange={(event) => { setQuery(event.target.value); setResults(null); }} />
+                inputMode={mode === 'document' ? 'numeric' : undefined} aria-invalid={!!fieldErrors.search} aria-describedby={fieldErrors.search ? 'client-search-error' : undefined}
+                onChange={(event) => { setQuery(event.target.value); setResults(null); setFieldErrors({}); }} />
+              {fieldErrors.search && <p id="client-search-error" role="alert">{fieldErrors.search}</p>}
             </div>
             <button className="ng-button ng-button--primary" disabled={disabled || busy || !query.trim()} aria-busy={busy}>
               <Search size={18} aria-hidden="true" /> Buscar

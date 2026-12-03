@@ -72,7 +72,7 @@ describe('FormularioPedido canónico', () => {
     const quantity = within(row).getByLabelText('Cantidad');
     fireEvent.change(quantity, { target: { value: '1.5' } });
     fireEvent.blur(quantity);
-    const fieldError = await screen.findByText('Ingresa una cantidad entera mayor que 0.');
+    const fieldError = await screen.findByText('Ingresa una cantidad entera de 1 a 500.');
     expect(quantity).toHaveAttribute('aria-invalid', 'true');
     expect(quantity).toHaveAttribute('aria-describedby', fieldError.closest('p').id);
     expect(screen.getByRole('button', { name: 'Guardar pedido' })).toBeDisabled();

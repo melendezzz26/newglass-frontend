@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import OrderClientSelector from '../OrderClientSelector';
 
-const client = { id_cliente: 41, nombre_razon_social: 'Vidrios Norte', tipo_documento: 'TEST', numero_documento: 'DEMO-003', estado: false };
+const client = { id_cliente: 41, nombre_razon_social: 'Vidrios Norte', tipo_documento: 'DNI', numero_documento: '71234567', estado: false };
 const response = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
 function Harness() {
   const [selected, setSelected] = useState(null);
@@ -12,6 +12,28 @@ function Harness() {
 }
 beforeEach(() => vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([client]))));
 afterEach(() => vi.unstubAllGlobals());
+
+test('rechaza búsqueda alfabética sin enviar la solicitud', () => {
+  render(<Harness />);
+  fireEvent.change(screen.getByLabelText('Buscar por'), { target: { value: 'document' } });
+  fireEvent.change(screen.getByLabelText('Documento del cliente'), { target: { value: 'abcdefgh' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Buscar', exact: true }));
+  expect(screen.getByText('Ingresa un DNI de 8 dígitos o un RUC de 11 dígitos.')).toBeVisible();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('valida documento y teléfono cerca de cada campo', () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
+  fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: 'Cliente' } });
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: 'ABCDEFGH' } });
+  fireEvent.change(screen.getByLabelText('Teléfono / celular'), { target: { value: '123' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
+  expect(screen.getByText('El DNI debe contener exactamente 8 dígitos.')).toBeVisible();
+  expect(screen.getByText('El teléfono/celular debe contener exactamente 9 dígitos.')).toBeVisible();
+  expect(fetch).not.toHaveBeenCalled();
+});
 
 test.each(['query', 'document'])('busca explícitamente por %s y selecciona por teclado', async (mode) => {
   const user = userEvent.setup();
@@ -23,13 +45,13 @@ test.each(['query', 'document'])('busca explícitamente por %s y selecciona por 
   expect(screen.getByRole('button', { name: 'Buscar', exact: true })).toBeDisabled();
   await user.selectOptions(screen.getByLabelText('Buscar por'), mode);
   const input = screen.getByLabelText(mode === 'query' ? 'Nombre del cliente' : 'Documento del cliente');
-  await user.type(input, mode === 'query' ? 'Norte' : 'DEMO-003');
+  await user.type(input, mode === 'query' ? 'Norte' : '71234567');
   expect(fetch).not.toHaveBeenCalled();
   await user.keyboard('{Enter}');
   const select = await screen.findByRole('button', { name: 'Seleccionar Vidrios Norte' });
-  expect(fetch.mock.calls[0][0]).toContain(mode === 'query' ? '?query=Norte' : '?document=DEMO-003');
+  expect(fetch.mock.calls[0][0]).toContain(mode === 'query' ? '?query=Norte' : '?document=71234567');
   expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer test-token');
-  expect(screen.getByText('TEST — DEMO-003 · Inactivo')).toBeVisible();
+  expect(screen.getByText('DNI — 71234567 · Inactivo')).toBeVisible();
   select.focus();
   await user.keyboard('{Enter}');
   expect(screen.getByLabelText('Cliente seleccionado')).toHaveTextContent('Vidrios Norte');
@@ -62,13 +84,15 @@ test('registra con campos opcionales y selecciona automáticamente; doble envío
   expect(screen.getByLabelText('Nombre o razón social')).toHaveFocus();
   expect(screen.getByRole('button', { name: 'Registrar y seleccionar' })).toBeDisabled();
   fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: ' Vidrios Norte ' } });
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });
   let resolve;
   fetch.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
   fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
   fireEvent.click(screen.getByRole('button', { name: 'Registrando cliente…' }));
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText('Nombre o razón social')).toBeDisabled();
-  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ nombre_razon_social: 'Vidrios Norte', tipo_documento: null, numero_documento: null, telefono: null });
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ nombre_razon_social: 'Vidrios Norte', tipo_documento: 'DNI', numero_documento: '71234567', telefono: null });
   await act(async () => resolve(response(client, 201)));
   expect(screen.getByText('Cliente registrado y seleccionado para este pedido.')).toBeVisible();
   expect(screen.getByLabelText('Cliente seleccionado')).toHaveTextContent('Vidrios Norte');
@@ -78,8 +102,8 @@ test.each([409, 422, 500])('alta %s conserva datos y oculta detalles técnicos',
   render(<Harness />);
   fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
   fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: 'Vidrios Norte' } });
-  fireEvent.change(screen.getByLabelText('Tipo de documento (opcional)'), { target: { value: 'TEST' } });
-  fireEvent.change(screen.getByLabelText('Número de documento (opcional)'), { target: { value: 'DEMO-003' } });
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });
   fetch.mockResolvedValueOnce(response({ detail: [{ msg: 'private SQL' }] }, status));
   fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
   const alert = await screen.findByRole('alert');

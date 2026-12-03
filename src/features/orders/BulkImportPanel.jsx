@@ -182,7 +182,7 @@ export default function BulkImportPanel({ token, materials = [], onClose, onAdd,
           {reason && <p id={reasonId} className="orders-import__reason">{reason}</p>}
           <button type="button" className="ng-button ng-button--primary" aria-describedby={reason ? reasonId : undefined}
             disabled={isLoading || !canAddToOrder(preview, material)}
-            onClick={() => onAdd(rowsToPieces(preview.filas), material)}>
+            onClick={() => setError(onAdd(rowsToPieces(preview.filas), material) || '')}>
             <ListPlus size={18} aria-hidden="true" /> Agregar al pedido
           </button>
         </div>

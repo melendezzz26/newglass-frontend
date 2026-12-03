@@ -180,3 +180,63 @@ test('una importación válida abierta no bloquea guardar un pedido válido', as
   await screen.findByRole('table', { name: 'Vista previa del archivo' });
   expect(screen.getByRole('button', { name: 'Guardar pedido' })).toBeEnabled();
 });
+
+test.each([
+  ['CSV', [250, 250], true], ['CSV', [250, 251], false], ['CSV', [501], false],
+  ['XLSX', [250, 250], true], ['XLSX', [250, 251], false], ['XLSX', [501], false],
+])('importación %s respeta el límite de unidades %j', async (format, quantities, valid) => {
+  previewData = preview(quantities.map((cantidad, i) => ({ ...rectangle, fila: i + 2, cantidad })));
+  const user = userEvent.setup();
+  render(<FormularioPedido token="import-token" standalone />);
+  await user.type(await screen.findByLabelText('Nombre del cliente'), 'importación');
+  await user.click(screen.getByRole('button', { name: 'Buscar', exact: true }));
+  await user.click(await screen.findByRole('button', { name: 'Seleccionar Cliente importación' }));
+  await user.click(screen.getByRole('button', { name: 'Importar CSV/XLSX' }));
+  await user.upload(screen.getByLabelText('Archivo CSV o XLSX'), new File(['fixture'], `piezas.${format.toLowerCase()}`));
+  await screen.findByRole('table', { name: 'Vista previa del archivo' });
+  await chooseMaterial(user);
+  await user.click(addButton());
+  if (valid) {
+    expect(screen.getByRole('button', { name: 'Guardar pedido' })).toBeEnabled();
+  } else {
+    expect(screen.getByRole('region', { name: 'Importar piezas desde archivo' })).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('500');
+    expect(screen.queryByText(/Se agregaron .* piezas del archivo/)).not.toBeInTheDocument();
+    expect(orderPosts()).toHaveLength(0);
+  }
+});
+
+test('pieza manual más importada no puede superar 500 unidades', async () => {
+  const user = await setupValidOrderWithImport();
+  previewData = preview([{ ...rectangle, cantidad: 500 }]);
+  await user.upload(screen.getByLabelText('Archivo CSV o XLSX'), csv());
+  await screen.findByRole('table', { name: 'Vista previa del archivo' });
+  await chooseMaterial(user);
+  await user.click(addButton());
+  expect(screen.getByRole('alert')).toHaveTextContent('El pedido no puede superar 500 unidades.');
+  expect(screen.getByLabelText('Cantidad')).toHaveValue(1);
+  expect(screen.getByLabelText('Ancho (mm)')).toHaveValue(800);
+  expect(screen.getAllByLabelText('Cantidad')).toHaveLength(1);
+  expect(orderPosts()).toHaveLength(0);
+});
+
+test.each([[250, true], [251, false]])('manual 250 e importada %i conservan el límite', async (quantity, accepted) => {
+  const user = await setupValidOrderWithImport();
+  // setup opens the import panel with one manual unit; update it before uploading.
+  const manual = screen.getByLabelText('Cantidad');
+  await user.clear(manual);
+  await user.type(manual, '250');
+  previewData = preview([{ ...rectangle, cantidad: quantity }]);
+  await user.upload(screen.getByLabelText('Archivo CSV o XLSX'), csv());
+  await screen.findByRole('table', { name: 'Vista previa del archivo' });
+  await chooseMaterial(user);
+  await user.click(addButton());
+  if (accepted) {
+    expect(screen.getByText('Se agregó 1 pieza del archivo al pedido.')).toBeVisible();
+    expect(screen.getAllByLabelText('Cantidad')).toHaveLength(2);
+  } else {
+    expect(screen.getByRole('alert')).toHaveTextContent('El pedido no puede superar 500 unidades.');
+    expect(screen.getAllByLabelText('Cantidad')).toHaveLength(1);
+    expect(manual).toHaveValue(250);
+  }
+});

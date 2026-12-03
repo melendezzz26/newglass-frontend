@@ -283,7 +283,7 @@ describe('HU-007 T04: persistencia de piezas', () => {
 
     expect(fetch).toHaveBeenCalledTimes(3)
     expect(screen.getByRole('button', { name: /Guardando/ })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancelar pedido' })).toBeDisabled()
 
     await act(async () => resolvePost(response({ id_pedido: 42, estado: 'PENDIENTE' }, 201)))
     expect(await screen.findByText(/Pedido registrado correctamente. ID del pedido:/)).toBeVisible()

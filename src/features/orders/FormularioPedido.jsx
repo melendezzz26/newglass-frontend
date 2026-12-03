@@ -5,13 +5,14 @@ import { AppShell } from '../../shared/components/AppShell';
 import { ActionBar, PageCard, PageHeader } from '../../shared/components/PageLayout';
 import { ConfirmDialog, EmptyState, FeedbackMessage, FieldError, LoadingState } from '../../shared/components/feedback';
 import BulkImportPanel from './BulkImportPanel';
-import { addImportedPieces } from './bulkImportModel';
+import { addImportedPieces, importQuantityError, MAX_ORDER_UNITS, orderUnitTotal } from './bulkImportModel';
 import CustomPieceEditor from './CustomPieceEditor';
 import OrderClientSelector from './OrderClientSelector';
 import { validateConvexPolygon } from './convexityValidation';
 import { createSegments, getDrawingSegmentLength } from './segmentGeometry';
 import { createOrder, getOrder, listOrderMaterials, updateOrder } from './ordersApi';
 import './NuevoPedido.css';
+
 
 function restoredPolygonState(verticesMm) {
   if (!Array.isArray(verticesMm) || verticesMm.length < 3) return null;
@@ -58,7 +59,7 @@ function positiveNumber(value) {
 
 function groupComplete(group) {
   return !!group.tipo_vidrio_id && positiveNumber(group.espesor) && group.piezas.length > 0 && group.piezas.every(piece => {
-    if (!Number.isInteger(Number(piece.cantidad)) || Number(piece.cantidad) <= 0) return false;
+    if (!Number.isInteger(Number(piece.cantidad)) || Number(piece.cantidad) <= 0 || Number(piece.cantidad) > MAX_ORDER_UNITS) return false;
     if (piece.tipo_forma === 'RECTANGULO') return positiveNumber(piece.dimensiones.width_mm) && positiveNumber(piece.dimensiones.height_mm);
     if (piece.tipo_forma === 'CIRCUNFERENCIA') return positiveNumber(piece.dimensiones.radius_mm);
     return validateConvexPolygon(piece.dimensiones.vertices).isValid;
@@ -302,6 +303,8 @@ export default function FormularioPedido({
 
   // HU-018 T04: las piezas importadas entran al formulario y se registran con el flujo normal.
   function addImportedToOrder(pieces, material) {
+    const quantityError = importQuantityError(materialGroups, pieces);
+    if (quantityError) return quantityError;
     const imported = pieces.map(piece => ({
       ...piece,
       id: nextPieceIdRef.current++,
@@ -351,7 +354,7 @@ export default function FormularioPedido({
     if (touched[`${identifier}:${field}`]) {
        if (field === 'material' && !value) error = 'Selecciona un vidrio.';
        else if (field === 'espesor' && !positiveNumber(value)) error = 'Selecciona un espesor válido.';
-       else if (field === 'cantidad' && (!Number.isInteger(Number(value)) || Number(value) <= 0)) error = 'Ingresa una cantidad entera mayor que 0.';
+       else if (field === 'cantidad' && (!Number.isInteger(Number(value)) || Number(value) <= 0 || Number(value) > MAX_ORDER_UNITS)) error = `Ingresa una cantidad entera de 1 a ${MAX_ORDER_UNITS}.`;
        else if (field === 'width_mm' && !positiveNumber(value)) error = 'Ingresa un ancho mayor que 0.';
        else if (field === 'height_mm' && !positiveNumber(value)) error = 'Ingresa un alto mayor que 0.';
        else if (field === 'radius_mm' && !positiveNumber(value)) error = 'Ingresa un radio mayor que 0.';
@@ -388,7 +391,7 @@ export default function FormularioPedido({
     const uniqueKeys = new Set(materialGroups.filter(g => g.tipo_vidrio_id && g.espesor).map(g => `${g.tipo_vidrio_id}-${Number(g.espesor)}`));
     if (uniqueKeys.size !== materialGroups.filter(g => g.tipo_vidrio_id && g.espesor).length) return false;
 
-    return materialGroups.every(groupComplete);
+    return materialGroups.every(groupComplete) && orderUnitTotal(materialGroups) <= MAX_ORDER_UNITS;
   }
 
   async function saveOrder() {
@@ -613,7 +616,7 @@ export default function FormularioPedido({
 
                                   <div className="orders-field">
                                     <label htmlFor={quantityField.id}>Cantidad</label>
-                                    <input {...quantityField} id={quantityField.id} type="number" min="1" step="1" placeholder="Cant." value={piece.cantidad} onChange={(e) => updatePiece(group.id, piece.id, 'cantidad', e.target.value)}
+                                    <input {...quantityField} id={quantityField.id} type="number" min="1" max={MAX_ORDER_UNITS} step="1" placeholder="Cant." value={piece.cantidad} onChange={(e) => updatePiece(group.id, piece.id, 'cantidad', e.target.value)}
                                     disabled={disablePieceEditing} /* BLOQUEADO SI FALTA MATERIAL */
                                     className="ng-control orders-control orders-control--quantity" />
                                     {quantityField.error}
@@ -651,9 +654,10 @@ export default function FormularioPedido({
 
           {creating && !selectedClient && <p id={`${formId}-client-help`}>Selecciona un cliente para guardar el pedido.</p>}
           {bulkImportHasBlockingObservations && <p id={`${formId}-import-help`}>Corrige las filas observadas antes de confirmar el pedido.</p>}
+          {orderUnitTotal(materialGroups) > MAX_ORDER_UNITS && <p role="alert">El pedido no puede superar {MAX_ORDER_UNITS} unidades en total.</p>}
           <footer className="orders-form-footer"><ActionBar>
-            {onCerrar && <button type="button" className="ng-button" onClick={() => setIsCancelDialogOpen(true)} disabled={isSubmitting}><X size={18} /> Cancelar</button>}
-            {standalone && creating && <button type="button" className="ng-button" onClick={() => setIsCancelDialogOpen(true)} disabled={isSubmitting}><X size={18} /> Cancelar</button>}
+            {onCerrar && <button type="button" className="ng-button" onClick={() => setIsCancelDialogOpen(true)} disabled={isSubmitting}><X size={18} /> {editing ? 'Descartar cambios' : 'Cancelar pedido'}</button>}
+            {standalone && creating && <button type="button" className="ng-button" onClick={() => setIsCancelDialogOpen(true)} disabled={isSubmitting}><X size={18} /> Cancelar pedido</button>}
             {!readOnly && <button type="button" className="ng-button ng-button--primary" onClick={saveOrder} aria-describedby={[creating && !selectedClient && `${formId}-client-help`, bulkImportHasBlockingObservations && `${formId}-import-help`].filter(Boolean).join(' ') || undefined} disabled={!isValid() || isSubmitting || bulkImportHasBlockingObservations}>
               {isSubmitting ? <Loader2 size={18} className="ng-loading-icon" /> : <Save size={18} />}
               {isSubmitting ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar pedido'}

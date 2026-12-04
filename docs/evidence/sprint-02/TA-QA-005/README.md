@@ -1,5 +1,7 @@
 # Informe de Evidencia — TA-QA-005: Usabilidad y Accesibilidad
 
+> Evidencia hist?rica. Esta copia omite identificadores personales.
+
 ## 1. Información General y Alcance
 - **Tarea**: `TA-QA-005 — Usabilidad y accesibilidad`
 - **Módulos evaluados**: Pedidos, Inventario y Optimización.
@@ -21,7 +23,7 @@
 | **Backend** | FastAPI 1.0.0, Python 3.11.9, SQLAlchemy 2.0.40, Psycopg 3 |
 | **Frontend** | React 19.2.8, Vite 8.3.1, Lucide React 1.48.0 |
 | **Motor de Automatización** | Microsoft Edge Chromium 157.0 vía Playwright 1.63.0 |
-| **Usuario de Prueba** | `A74000010` (Administrador real en Supabase, ID 5) |
+| **Usuario de Prueba** | `[identificador omitido]` (Administrador real en Supabase, ID 5) |
 | **Viewport Desktop** | 1440 × 900 px |
 | **Viewport Móvil** | 375 × 667 px (iPhone SE, estándar WCAG 2.1) y 390 × 844 px |
 
@@ -30,7 +32,7 @@
 ## 3. Escenarios Ejecutados y Resultados de Usabilidad
 
 ### 3.1 Módulo Pedidos
-- **T-PED-01: Autocompletado accesible de cliente**: Búsqueda reactiva mediante teclado ingresando "Kispe" (cliente real en Supabase) y confirmación con tecla `Enter`. Tiempo de respuesta: **4.85 s**. Errores: **0**. Completitud: **100%**.
+- **T-PED-01: Autocompletado accesible de cliente**: Búsqueda reactiva mediante teclado ingresando "[cliente omitido]" (cliente real en Supabase) y confirmación con tecla `Enter`. Tiempo de respuesta: **4.85 s**. Errores: **0**. Completitud: **100%**.
 - **T-PED-02: Creación de polígono convexo y validación de convexidad**: Configuración por teclado de un polígono de 3 lados (300, 400 y 500 mm). El algoritmo matemático validó en tiempo real la convexidad (`✓ Figura configurada`). Tiempo: **0.51 s**. Errores: **0**.
 - **T-PED-03: Envío de pedido por teclado y confirmación**: Inserción de piezas y envío con `Enter`. La petición `POST /api/orders` retornó **HTTP 201 Created** en Supabase, mostrando el mensaje de feedback accesible `Pedido registrado correctamente`. Tiempo: **1.53 s**. Errores: **0**.
 

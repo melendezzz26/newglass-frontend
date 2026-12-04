@@ -33,7 +33,7 @@ export default defineConfig({
   ],
   webServer: [{
     command: 'python -m tests.e2e_server',
-    cwd: '../backend',
+    cwd: process.env.NEWGLASS_E2E_BACKEND_DIR || '../backend',
     url: 'http://127.0.0.1:8017/',
     reuseExistingServer: false,
     timeout: 120_000,

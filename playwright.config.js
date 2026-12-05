@@ -37,6 +37,7 @@ export default defineConfig({
     url: 'http://127.0.0.1:8017/',
     reuseExistingServer: false,
     timeout: 120_000,
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
   }, {
     command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
     url: 'http://127.0.0.1:5173/hu007-t01.html',

@@ -1,6 +1,6 @@
 // TA-043/B07: explicit comparison-v2 transport. The comparison-v1 API is unchanged.
 import { API_URL } from '../../shared/apiUrl';
-import { admissionDiagnostic } from './admissionDiagnostic';
+import { ADMISSIONS_CLOSED, admissionDiagnostic, admissionsClosedMessage } from './admissionDiagnostic';
 import { parseProgress, progressQuery, retryAfterMs } from './distributedProgress.js';
 import { getAccessToken } from '../authentication/authApi';
 import { RunContractError, parseConfirmation } from './runContract';
@@ -48,7 +48,9 @@ export function createComparisonV2Api({ token, fetchImpl = globalThis.fetch } = 
     }
     if (!response.ok) {
       const detail = (await json().catch(() => null))?.detail;
-      throw Object.assign(new Error(detail?.message ?? (response.status === 401 ? 'Tu sesión venció.' : 'No se pudo completar la operación.')),
+      const message = response.status === 503 && detail?.code === ADMISSIONS_CLOSED ? admissionsClosedMessage
+        : detail?.message ?? (response.status === 401 ? 'Tu sesión venció.' : 'No se pudo completar la operación.');
+      throw Object.assign(new Error(message),
         { status: response.status, code: detail?.code, latestSequence: detail?.latest_sequence, retryAfterMs: retryAfterMs(response),
           admissionDiagnostic: response.status === 503 ? admissionDiagnostic(detail) : null,
           requestAccepted: detail?.request_accepted });

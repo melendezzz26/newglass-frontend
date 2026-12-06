@@ -128,6 +128,23 @@ test.each(['OPTIMIZER_BUSY', 'RECOVERY_BLOCKED'])('a confirmed %s rejection allo
   } finally { flow.dispose(); }
 });
 
+test('maintenance preserves the previous ambiguous admission key for recovery', async () => {
+  const { flow, apiV2 } = setup({ withV2: true, distributed: true });
+  try {
+    flow.select([1]);
+    apiV2.start.mockRejectedValueOnce(Object.assign(new Error('Sin conexión'), { status: 0 }));
+    await flow.start();
+    const initialKey = apiV2.start.mock.calls[0][1];
+    apiV2.start.mockRejectedValueOnce(Object.assign(new Error('Admisiones suspendidas'), {
+      status: 503, code: 'OPTIMIZATION_ADMISSIONS_CLOSED', requestAccepted: false, retryAfterMs: 0,
+    }));
+    await flow.start();
+    expect(flow.getSnapshot()).toMatchObject({ pendingRequest: true, selected: [1] });
+    expect(JSON.parse(localStorage.getItem('lifecycle-test:v2')).requestKey).toBe(initialKey);
+    expect(apiV2.start.mock.calls[1][1]).toBe(initialKey);
+  } finally { flow.dispose(); }
+});
+
 test.each([
   { status: 503, code: 'OPTIMIZER_BUSY', requestAccepted: false, retryAfterMs: 0 },
   { status: 409, code: 'STATE_CONFLICT' },

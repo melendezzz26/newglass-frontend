@@ -1,4 +1,5 @@
 import { createApiRequest } from '../../shared/apiRequest';
+import { admissionsClosedMessage } from './admissionDiagnostic';
 
 export class OptimizationApiError extends Error {
   constructor(message, status, options = {}) {
@@ -14,6 +15,7 @@ const request = createApiRequest(OptimizationApiError, {
   404: 'El pedido o la pieza solicitada ya no está disponible.',
   409: 'El estado del pedido cambió. Actualiza sus datos para continuar.',
   500: 'El servidor no pudo completar la operación. Inténtalo otra vez.',
+  503: admissionsClosedMessage,
 });
 const unexpected = () => new OptimizationApiError('El servidor devolvió una respuesta inesperada. Actualiza los datos.', 200);
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;

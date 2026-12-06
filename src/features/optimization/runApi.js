@@ -3,6 +3,7 @@ import { getAccessToken } from '../authentication/authApi';
 import { getOrder } from '../orders/ordersApi';
 import { detectMaterialGroups } from './materialGroups';
 import { pieceCount } from './optimizationModel';
+import { ADMISSIONS_CLOSED, admissionsClosedMessage } from './admissionDiagnostic';
 import { createRunTransport } from './runTransport';
 import { buildRunRequest } from './runContract.js';
 import { jobId, parseDurableRun, parseProgress, progressQuery, retryAfterMs } from './distributedProgress.js';
@@ -78,8 +79,9 @@ export function createBackendRunAdapter({ token, fetchImpl = globalThis.fetch, r
         console.error('No se pudo iniciar el cálculo de corte', { status: response.status, code: data.detail.code, detail: data.detail.message });
         throw new RunApiError('No se puede calcular el corte porque faltan los parámetros de trabajo. Solicita al administrador revisar la configuración.', response.status, 'CONFIG_CONFLICT');
       }
-      throw new RunApiError(data?.detail?.message ?? messages[response.status]
-        ?? 'El servidor no pudo completar la operación.', response.status, data?.detail?.code,
+      const message = response.status === 503 && data?.detail?.code === ADMISSIONS_CLOSED ? admissionsClosedMessage
+        : data?.detail?.message ?? messages[response.status] ?? 'El servidor no pudo completar la operación.';
+      throw new RunApiError(message, response.status, data?.detail?.code,
       { limit: data?.detail?.limit ?? null, retryAfter: retryAfterSeconds(response),
         requestAccepted: data?.detail?.request_accepted, retryDelay: retryAfterMs(response) });
     }

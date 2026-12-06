@@ -1,5 +1,5 @@
 import { createApiRequest } from '../../shared/apiRequest';
-import { admissionsClosedMessage } from './admissionDiagnostic';
+import { admissionsClosedMessage } from './admissionDiagnostic.js';
 
 export class OptimizationApiError extends Error {
   constructor(message, status, options = {}) {

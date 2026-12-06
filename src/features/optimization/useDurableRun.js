@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ADMISSIONS_CLOSED } from './admissionDiagnostic';
+import { ADMISSIONS_CLOSED } from './admissionDiagnostic.js';
 import { cursorStorage, followProgress, jobId, newRequestKey, readStored, writeStored } from './distributedProgress.js';
 import { buildRunRequest } from './runContract.js';
 

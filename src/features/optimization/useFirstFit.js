@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef } from 'react';
-import { ADMISSIONS_CLOSED } from './admissionDiagnostic';
+import { ADMISSIONS_CLOSED } from './admissionDiagnostic.js';
 import { buildRunRequest } from './runContract.js';
 import { useDurableRun } from './useDurableRun.js';
 import { initialOptimization, optimizationReducer } from './optimizationModel';

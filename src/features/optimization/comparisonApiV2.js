@@ -1,6 +1,6 @@
 // TA-043/B07: explicit comparison-v2 transport. The comparison-v1 API is unchanged.
 import { API_URL } from '../../shared/apiUrl';
-import { ADMISSIONS_CLOSED, admissionDiagnostic, admissionsClosedMessage } from './admissionDiagnostic';
+import { ADMISSIONS_CLOSED, admissionDiagnostic, admissionsClosedMessage } from './admissionDiagnostic.js';
 import { parseProgress, progressQuery, retryAfterMs } from './distributedProgress.js';
 import { getAccessToken } from '../authentication/authApi';
 import { RunContractError, parseConfirmation } from './runContract';

@@ -1,6 +1,6 @@
 // Autor: Fabricio Melendez Quezada. Revisor asignado: Andro Quispe.
 import { emptyVisual } from './visualState';
-import { ADMISSIONS_CLOSED } from './admissionDiagnostic';
+import { ADMISSIONS_CLOSED } from './admissionDiagnostic.js';
 import { visualPlacement, unitKey, stockKey } from './runContract';
 import { cursorStorage, followProgress, newRequestKey as newKey, readStored, transientProgressError, writeStored } from './distributedProgress.js';
 

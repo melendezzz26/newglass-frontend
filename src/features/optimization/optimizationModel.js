@@ -1,5 +1,5 @@
 import { placementMatchesGroup } from './materialGroups.js';
-import { ADMISSIONS_CLOSED } from './admissionDiagnostic';
+import { ADMISSIONS_CLOSED } from './admissionDiagnostic.js';
 import { groupKey, parseEvent, parseRun, resultSnapshot, stockKey, unitKey, visualPlacement, visualStock } from './runContract.js';
 import { applyVisualFact, emptyVisual } from './visualState.js';
 export const STAGES = [

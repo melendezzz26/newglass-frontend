@@ -1,6 +1,6 @@
 // Autor: Fabricio Melendez Quezada. Revisor asignado: Andro Quispe.
 import { API_URL } from '../../shared/apiUrl';
-import { ADMISSIONS_CLOSED, admissionDiagnostic, admissionsClosedMessage } from './admissionDiagnostic';
+import { ADMISSIONS_CLOSED, admissionDiagnostic, admissionsClosedMessage } from './admissionDiagnostic.js';
 import { getAccessToken } from '../authentication/authApi';
 import { parseRun, parseConfirmation, RunContractError } from './runContract';
 import { parseMaskDescriptor, parseVisualMask, parseVisualEvent } from './visualContract';

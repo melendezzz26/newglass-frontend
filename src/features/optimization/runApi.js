@@ -3,7 +3,7 @@ import { getAccessToken } from '../authentication/authApi';
 import { getOrder } from '../orders/ordersApi';
 import { detectMaterialGroups } from './materialGroups';
 import { pieceCount } from './optimizationModel';
-import { ADMISSIONS_CLOSED, admissionsClosedMessage } from './admissionDiagnostic';
+import { ADMISSIONS_CLOSED, admissionsClosedMessage } from './admissionDiagnostic.js';
 import { createRunTransport } from './runTransport';
 import { buildRunRequest } from './runContract.js';
 import { jobId, parseDurableRun, parseProgress, progressQuery, retryAfterMs } from './distributedProgress.js';

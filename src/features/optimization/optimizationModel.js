@@ -1,4 +1,5 @@
 import { placementMatchesGroup } from './materialGroups.js';
+import { ADMISSIONS_CLOSED } from './admissionDiagnostic.js';
 import { groupKey, parseEvent, parseRun, resultSnapshot, stockKey, unitKey, visualPlacement, visualStock } from './runContract.js';
 import { applyVisualFact, emptyVisual } from './visualState.js';
 export const STAGES = [
@@ -43,12 +44,15 @@ function withErrorKind(previous, next, action) {
   return next.errorKind || next.retryAfter ? { ...next, errorKind: null, retryAfter: null } : next;
 }
 
-const ERROR_KINDS = { LOAD_LIMIT_EXCEEDED: 'load_limit', OPTIMIZER_BUSY: 'busy', TIME_BUDGET_EXCEEDED: 'time_budget' };
+const ERROR_KINDS = { LOAD_LIMIT_EXCEEDED: 'load_limit', OPTIMIZER_BUSY: 'busy',
+  TIME_BUDGET_EXCEEDED: 'time_budget', [ADMISSIONS_CLOSED]: 'admissions_closed' };
 
 // TA-037 T04: what the person can do after an operational limit (SPEC §7).
 // "load_limit" and "time_budget" ask for a smaller batch; "busy" asks to retry later.
 export function runErrorFeedback({ error, errorKind, retryAfter }) {
   if (!error) return null;
+  if (errorKind === 'admissions_closed') return { kind: errorKind, variant: 'warning', message: error,
+    title: 'Optimización temporalmente suspendida', hint: 'Los pedidos y el inventario se conservan.' };
   if (errorKind === 'load_limit') return { kind: errorKind, variant: 'error', message: error,
     title: 'El trabajo es demasiado grande para un solo cálculo',
     hint: 'Los pedidos siguen pendientes y no se usó inventario. Ajusta la selección y vuelve a revisar vidrios y piezas.' };

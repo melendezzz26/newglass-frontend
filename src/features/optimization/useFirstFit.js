@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef } from 'react';
+import { ADMISSIONS_CLOSED } from './admissionDiagnostic.js';
 import { buildRunRequest } from './runContract.js';
 import { useDurableRun } from './useDurableRun.js';
 import { initialOptimization, optimizationReducer } from './optimizationModel';
@@ -6,7 +7,7 @@ import { initialOptimization, optimizationReducer } from './optimizationModel';
 let runSequence = 0;
 // TA-037: a 4xx or a 503 OPTIMIZER_BUSY never created a run; keep the reviewed work.
 const rejection = error => ({ message: error.message, code: error.code ?? null, retryAfter: error.retryAfter ?? null,
-  rejected: (error.status >= 400 && error.status < 500) || error.code === 'OPTIMIZER_BUSY' });
+  rejected: (error.status >= 400 && error.status < 500) || [ADMISSIONS_CLOSED, 'OPTIMIZER_BUSY'].includes(error.code) });
 export function useFirstFit({ source, adapter, onSessionExpired, result, durableKey }) {
   const [state, dispatch] = useReducer(optimizationReducer, initialOptimization);
   const lifecycle = useRef(0);

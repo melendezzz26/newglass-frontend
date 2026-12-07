@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { OptimizationPage } from '../OptimizationPage';
 import shared from '../contractV1Fixture.json';
 import { RunApiError, createBackendRunAdapter } from '../runApi';
+import { ADMISSIONS_CLOSED, admissionsClosedMessage } from '../admissionDiagnostic';
 import { runErrorFeedback } from '../optimizationModel';
 import { withPermissions } from '../../authentication/__tests__/permissionFixtures';
 import { createFixturePendingOrdersSource } from '../pendingOrdersSource';
@@ -70,6 +71,16 @@ test('después de 503 se puede reintentar y el aviso desaparece al iniciar la nu
   expect(calls.opened).toBe(2);
   expect(document.querySelector('[data-error-kind]')).toBeNull();
   expect(screen.getByRole('heading', { name: 'Progreso de optimización' })).toBeVisible();
+});
+
+test('el cierre de admisiones advierte sin perder la selección ni mostrar progreso', async () => {
+  mount(new RunApiError(admissionsClosedMessage, 503, ADMISSIONS_CLOSED, { requestAccepted: false }));
+  await prepareAndRun();
+  const notice = document.querySelector('[data-error-kind="admissions_closed"]');
+  expect(notice).toHaveTextContent('Optimización temporalmente suspendida');
+  expect(notice).toHaveTextContent('Los pedidos y el inventario se conservan');
+  expect(screen.queryByRole('heading', { name: 'Progreso de optimización' })).not.toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: /#21/ })).toBeChecked();
 });
 
 test('TIME_BUDGET_EXCEEDED en el stream muestra el aviso de tiempo máximo', async () => {

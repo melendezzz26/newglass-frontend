@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { useDurableRun } from '../useDurableRun';
+import { ADMISSIONS_CLOSED } from '../admissionDiagnostic';
 
 const key = 'newglass:ff-durable:42';
 const saved = { id: 31, key: 'original-ff-key', orders: [1] };
@@ -53,4 +54,19 @@ test('a temporary progress failure preserves the FF and cursor without another a
   expect(localStorage.getItem(key + ':progress:31')).toBe('5');
   act(() => { void result.current.start([2]); });
   expect(adapter.startDurable).not.toHaveBeenCalled();
+});
+
+test.each([false, true])('a closed gate preserves only an older uncertain FF attempt (%s)', async previous => {
+  const attempt = { ...saved, id: null };
+  if (previous) localStorage.setItem(key, JSON.stringify(attempt));
+  else localStorage.removeItem(key);
+  const adapter = { startDurable: vi.fn().mockRejectedValue(error(503, ADMISSIONS_CLOSED)), progress: vi.fn() };
+  const dispatch = vi.fn();
+  const { result } = renderHook(() => useDurableRun({ storageKey: key, adapter, dispatch }));
+  await act(async () => { await result.current.start([2]); });
+  expect(result.current).toMatchObject({ pending: previous, posting: false, error: 'Consulta FF 503' });
+  expect(JSON.parse(localStorage.getItem(key))).toEqual(previous ? attempt : null);
+  expect(adapter.startDurable).toHaveBeenCalledTimes(1);
+  if (previous) expect(adapter.startDurable).toHaveBeenCalledWith([1], attempt.key, expect.any(AbortSignal));
+  expect(adapter.progress).not.toHaveBeenCalled();
 });

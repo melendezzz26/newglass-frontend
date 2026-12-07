@@ -1,5 +1,6 @@
 // Autor: Fabricio Melendez Quezada. Revisor asignado: Andro Quispe.
 import { emptyVisual } from './visualState';
+import { ADMISSIONS_CLOSED } from './admissionDiagnostic.js';
 import { visualPlacement, unitKey, stockKey } from './runContract';
 import { cursorStorage, followProgress, newRequestKey as newKey, readStored, transientProgressError, writeStored } from './distributedProgress.js';
 
@@ -380,7 +381,7 @@ export function createComparisonController({ api, apiV2, source, storageKey, ini
         const rejected = error.requestAccepted === false || (error.requestAccepted !== true
           && (profile === 'comparison-v2' && error.status === 409 && error.code === 'STATE_CONFLICT'
             || !wasPending && [400, 403, 422].includes(error.status)));
-        if (rejected) {
+        if (rejected && !(wasPending && error.code === ADMISSIONS_CLOSED)) {
           requestKey = null; attemptOrders = null; preservedHistory = !!state.comparison;
           set({ pendingRequest: false, selected: state.selected.filter(id => state.orders.some(order => order.id_pedido === id)) });
           remember();

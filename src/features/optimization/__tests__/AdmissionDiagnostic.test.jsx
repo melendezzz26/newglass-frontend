@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { createComparisonApi } from '../comparisonApi';
 import { createComparisonV2Api } from '../comparisonApiV2';
+import { ADMISSIONS_CLOSED, admissionsClosedMessage } from '../admissionDiagnostic';
 
 test.each([createComparisonApi, createComparisonV2Api])('solo conserva campos permitidos del 503', async create => {
   const response = { ok: false, status: 503, body: null, json: async () => ({ detail: {
@@ -23,5 +24,15 @@ test.each([createComparisonApi, createComparisonV2Api])('preflight resource reje
   const api = create({ fetchImpl: vi.fn().mockResolvedValue(response) });
   await expect(api.start([1], 'test-key-0001')).rejects.toMatchObject({
     status: 503, code: 'RESOURCE_UNAVAILABLE', requestAccepted: false,
+  });
+});
+
+test.each([createComparisonApi, createComparisonV2Api])('uses the maintenance notice and retains the admission contract', async create => {
+  const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: {
+    code: ADMISSIONS_CLOSED, message: 'untranslated maintenance response', request_accepted: false,
+  } }), { status: 503 }));
+  await expect(create({ fetchImpl }).start([1], 'test-key-0001')).rejects.toMatchObject({
+    message: admissionsClosedMessage, code: ADMISSIONS_CLOSED, status: 503, requestAccepted: false,
+    admissionDiagnostic: null,
   });
 });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ADMISSIONS_CLOSED } from './admissionDiagnostic.js';
 import { cursorStorage, followProgress, jobId, newRequestKey, readStored, writeStored } from './distributedProgress.js';
 import { buildRunRequest } from './runContract.js';
 
@@ -113,7 +114,7 @@ export function useDurableRun({ storageKey, adapter, dispatch, onSessionExpired 
     } catch (error) {
       if (signal.aborted) return;
       if ([429, 503].includes(error.status)) retryAdmissionAt.current = Date.now() + (error.retryAfterMs ?? 1000);
-      if (!saved && [400, 403, 422].includes(error.status)) {
+      if (!saved && (error.code === ADMISSIONS_CLOSED || [400, 403, 422].includes(error.status))) {
         writeStored(storageKey, null);
         attempt.current = null;
         patch({ pending: false });

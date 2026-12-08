@@ -107,6 +107,10 @@ jobs:
           if [[ "$BACKEND_REF" != refs/heads/main ]]; then test "$sha" = "$BACKEND_REF"; fi
           mkdir -p test-results/e2e-phases
           printf '%s\n' "$sha" | tee test-results/e2e-phases/backend-sha.txt
+          frontend="$(git rev-parse HEAD)"
+          [[ "$frontend" =~ ^[0-9a-f]{40}$ ]]
+          mkdir -p test-results/distributed-v2
+          printf 'backend=%s\nfrontend=%s\n' "$sha" "$frontend" | tee test-results/distributed-v2/commits.txt
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -136,6 +140,15 @@ jobs:
         # B02 creates FF/V1 history at head, then checks a round-trip while
         # the isolated API is idle. Keep the phase free of incompatible V2 rows.
         run: node scripts/run-e2e-phases.js
+      - name: E2E del artefacto Pages con worker V2 separado
+        id: distributed_v2_tests
+        env:
+          VITE_API_URL: https://api.newglass.test:8443
+          VITE_OPTIMIZATION_MODE: distributed-v2
+        run: |
+          npm run build:staging
+          npm run check:staging
+          npx playwright test --config playwright.distributed-v2.config.js
       - name: Preserve E2E phase reports and diagnostics
         # On a setup failure there are no test artifacts to upload.
         # Still fail hard when E2E ran but did not produce its evidence.
@@ -146,4 +159,11 @@ jobs:
           path: |
             frontend/test-results/e2e-phases/
             frontend/playwright-report/e2e-phases/
+          if-no-files-found: error
+      - name: Preserve Pages distributed-v2 results and commit pair
+        if: ${{ always() && (steps.distributed_v2_tests.outcome == 'success' || steps.distributed_v2_tests.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: distributed-v2-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: frontend/test-results/distributed-v2/
           if-no-files-found: error

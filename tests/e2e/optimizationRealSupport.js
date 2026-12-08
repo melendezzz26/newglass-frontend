@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parseRun, readNdjson } from '../../src/features/optimization/runContract.js';
 import { readVisualNdjson } from '../../src/features/optimization/visualContract.js';
 
-const backend = fileURLToPath(new URL('../../../backend/', import.meta.url));
+const backend = process.env.NEWGLASS_E2E_BACKEND_DIR ?? fileURLToPath(new URL('../../../backend/', import.meta.url));
 // Historical evidence is exported only when explicitly requested.
 const evidence = process.env.NEWGLASS_OPTIMIZATION_EVIDENCE_DIR;
 export const api = 'http://127.0.0.1:8017';

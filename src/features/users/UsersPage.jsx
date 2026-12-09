@@ -60,6 +60,13 @@ export function UsersPage({ currentUser, onSessionExpired, toolbar, onPermission
     return error;
   }, [onSessionExpired]);
 
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const retryLoad = useCallback(() => {
+    setLoadError('');
+    setIsLoading(true);
+    setLoadAttempt((attempt) => attempt + 1);
+  }, []);
+
   useEffect(() => {
     if (!canLoadUsers) return undefined;
     let active = true;
@@ -72,7 +79,7 @@ export function UsersPage({ currentUser, onSessionExpired, toolbar, onPermission
       .catch((error) => { if (active) setLoadError(handleApiError(error).message); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [handleApiError, canLoadUsers]);
+  }, [handleApiError, canLoadUsers, loadAttempt]);
 
   function replaceUser(updated) {
     setUsers((current) => current.map((user) => (user.id_usuario === updated.id_usuario ? updated : user)));
@@ -196,6 +203,7 @@ export function UsersPage({ currentUser, onSessionExpired, toolbar, onPermission
       {showUsers && loadError && (
         <PageCard>
           <FeedbackMessage variant="error" title="No se pudieron cargar los usuarios">{loadError}</FeedbackMessage>
+          <button type="button" className="ng-button" onClick={retryLoad}>Reintentar</button>
         </PageCard>
       )}
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { clearSession, readSession, refreshSession, signIn as requestSignIn } from './authApi';
+import { isTransientError } from '../../shared/httpErrors';
 
 // Estado de la sesión para la aplicación: quién está conectado y cómo entrar o salir.
 export function useSession() {
@@ -7,15 +8,29 @@ export function useSession() {
   // Si hay una sesión guardada, primero se confirma con el backend.
   const [isChecking, setIsChecking] = useState(() => Boolean(readSession()));
   const [notice, setNotice] = useState('');
+  // Fallo temporal al comprobar la sesión (sin conexión o backend caído): la sesión guardada
+  // se conserva y la pantalla ofrece reintentar en lugar de mandar al inicio de sesión.
+  const [checkError, setCheckError] = useState('');
+  const [checkAttempt, setCheckAttempt] = useState(0);
 
   useEffect(() => {
     if (!readSession()) return undefined;
     let active = true;
     refreshSession()
-      .then((current) => { if (active) setSession(current); })
-      .catch((error) => { if (active) setNotice(error.message); })
+      .then((current) => { if (active) { setSession(current); setCheckError(''); } })
+      .catch((error) => {
+        if (!active) return;
+        if (isTransientError(error)) setCheckError(error.message);
+        else { setCheckError(''); setNotice(error.message); }
+      })
       .finally(() => { if (active) setIsChecking(false); });
     return () => { active = false; };
+  }, [checkAttempt]);
+
+  const retryCheck = useCallback(() => {
+    setIsChecking(true);
+    setCheckError('');
+    setCheckAttempt((attempt) => attempt + 1);
   }, []);
 
   const signIn = useCallback(async (username, password) => {
@@ -25,6 +40,7 @@ export function useSession() {
 
   const signOut = useCallback((message) => {
   clearSession();
+  setCheckError('');
   setSession(null);
   setNotice(
     typeof message === 'string'
@@ -46,5 +62,5 @@ export function useSession() {
     }
   }, []);
 
-  return { session, isChecking, notice, signIn, signOut, refresh };
+  return { session, isChecking, checkError, notice, signIn, signOut, refresh, retryCheck };
 }

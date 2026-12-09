@@ -197,7 +197,10 @@ export default function GestionPedidos({ token, user, toolbar, onSessionExpired 
       </PageHeader>
 
       {feedback && <FeedbackMessage variant={feedback.variant}>{feedback.message}</FeedbackMessage>}
-      {loadError && <FeedbackMessage variant="error" title="No se pudieron cargar los pedidos">{loadError}</FeedbackMessage>}
+      {loadError && <FeedbackMessage variant="error" title="No se pudieron cargar los pedidos">
+        {loadError}{' '}
+        <button type="button" className="ng-button" onClick={() => { setLoadError(''); setIsLoading(true); setRefreshVersion((version) => version + 1); }}>Reintentar</button>
+      </FeedbackMessage>}
 
       <PageCard as="section" className="orders-management-list" aria-labelledby={`${titleId}-list`}>
         <div className="orders-management-list__header">

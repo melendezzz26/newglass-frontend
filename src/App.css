@@ -52,3 +52,7 @@
 .ng-app-shell__content > .app-toolbar > .app-nav {
   border-bottom: 0;
 }
+
+/* Comprobación de sesión fallida por un problema temporal (sin conexión o backend caído). */
+.app-session-error { max-width: 640px; margin: 10vh auto; padding: 0 16px; }
+.app-session-error__actions { display: flex; flex-wrap: wrap; gap: 8px; }

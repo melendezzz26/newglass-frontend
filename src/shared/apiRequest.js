@@ -1,9 +1,19 @@
 import { API_URL } from './apiUrl';
 import { getAccessToken } from '../features/authentication/authApi';
+import {
+  DEFAULT_TIMEOUT_MS,
+  NETWORK_ERROR_MESSAGE,
+  TIMEOUT_ERROR_MESSAGE,
+  UNEXPECTED_RESPONSE_MESSAGE,
+  messageForResponse,
+} from './httpErrors';
 
-// Transporte compartido por Orders y Optimization; cada feature conserva sus mensajes.
+// Transporte compartido por Orders, Roles y Optimization; cada feature conserva sus mensajes.
+// Sin timeoutMs explícito se aplica DEFAULT_TIMEOUT_MS; timeoutMs: 0 lo desactiva.
 export function createApiRequest(ApiError, statusMessages) {
-  return async function request(path, { method = 'GET', body, signal, token, validationFallback, timeoutMs } = {}) {
+  return async function request(path, {
+    method = 'GET', body, signal, token, validationFallback, timeoutMs = DEFAULT_TIMEOUT_MS,
+  } = {}) {
     const accessToken = token ?? getAccessToken();
     const controller = timeoutMs ? new AbortController() : null;
     let timedOut = false;
@@ -27,19 +37,21 @@ export function createApiRequest(ApiError, statusMessages) {
         return null;
       });
       if (!response.ok) {
-        const message = response.status === 422
-          ? (typeof data?.detail === 'string' ? data.detail : validationFallback ?? 'Revisa los datos del pedido e inténtalo otra vez.')
-          : statusMessages[response.status] ?? 'No se pudo completar la solicitud. Inténtalo otra vez.';
+        // Los 4xx usan el texto de la feature; un 422 describe el campo que falló; un 5xx nunca
+        // muestra el detalle técnico del servidor.
+        const message = messageForResponse(response.status, data, {
+          statusMessages,
+          validationFallback: validationFallback ?? 'Revisa los datos del pedido e inténtalo otra vez.',
+          preferDetail: false,
+        });
         throw new ApiError(message, response.status);
       }
-      if (!data) throw new ApiError('El servidor devolvió una respuesta inesperada.', response.status);
+      if (!data) throw new ApiError(UNEXPECTED_RESPONSE_MESSAGE, response.status);
       return data;
     } catch (error) {
       if (error instanceof ApiError) throw error;
       if (error.name === 'AbortError' && !timedOut) throw error;
-      throw new ApiError(timedOut
-        ? 'El servidor tardó demasiado en responder. Comprueba el estado e inténtalo otra vez.'
-        : 'No se pudo conectar con el servidor. Revisa la conexión e inténtalo otra vez.', 0, { cause: error });
+      throw new ApiError(timedOut ? TIMEOUT_ERROR_MESSAGE : NETWORK_ERROR_MESSAGE, 0, { cause: error });
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', abort);

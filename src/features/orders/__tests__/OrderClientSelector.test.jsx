@@ -72,7 +72,7 @@ test('muestra carga, vacío, fallo controlado y permite reintentar', async () =>
   expect(screen.getByText('No se encontraron clientes')).toBeVisible();
   fetch.mockRejectedValueOnce(new Error('private network failure'));
   fireEvent.click(screen.getByRole('button', { name: 'Buscar', exact: true }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Revisa la conexión');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Revisa tu conexión');
   expect(screen.getByRole('alert')).not.toHaveTextContent('private');
   fireEvent.click(screen.getByRole('button', { name: 'Buscar', exact: true }));
   expect(await screen.findByText('Vidrios Norte')).toBeVisible();

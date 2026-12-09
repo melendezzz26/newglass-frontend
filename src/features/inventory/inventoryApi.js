@@ -1,8 +1,7 @@
 // Acceso a la API de inventario.
 import { API_URL } from '../../shared/apiUrl';
 import { getAccessToken } from '../authentication';
-
-const CONNECTION_ERROR = 'No se pudo conectar con el servidor. Comprueba que el backend esté en ejecución.';
+import { fetchWithTimeout, messageForResponse } from '../../shared/httpErrors';
 
 // Error de la API con el código HTTP, para que la pantalla pueda decidir qué mostrar.
 export class InventoryApiError extends Error {
@@ -14,22 +13,23 @@ export class InventoryApiError extends Error {
   }
 }
 
+const STATUS_MESSAGES = {
+  401: 'Tu sesión no es válida o ha expirado.',
+  403: 'No tienes permisos para realizar esta operación.',
+  409: 'La operación entra en conflicto con los datos existentes.',
+};
+
 function messageFor(status, data) {
-  if (typeof data?.detail === 'string') return data.detail;
-  if (status === 401) return 'Tu sesión no es válida o ha expirado.';
-  if (status === 403) return 'No tienes permisos para realizar esta operación.';
-  if (status === 409) return 'La operación entra en conflicto con los datos existentes.';
-  if (status === 422) return 'Revisa los datos ingresados.';
-  return 'No se pudo completar la solicitud. Inténtalo otra vez.';
+  return messageForResponse(status, data, { statusMessages: STATUS_MESSAGES });
 }
 
 async function request(path, { method = 'GET', body, signal, token } = {}) {
   const headers = { Authorization: `Bearer ${token ?? getAccessToken()}` };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
-  let response;
+  let result;
   try {
-    response = await fetch(`${API_URL}/api/inventory${path}`, {
+    result = await fetchWithTimeout(`${API_URL}/api/inventory${path}`, {
       method,
       signal,
       headers,
@@ -37,10 +37,10 @@ async function request(path, { method = 'GET', body, signal, token } = {}) {
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new InventoryApiError(CONNECTION_ERROR);
+    throw new InventoryApiError(error.message);
   }
 
-  const data = await response.json().catch(() => null);
+  const { response, data } = result;
   if (!response.ok) {
     throw new InventoryApiError(messageFor(response.status, data), response.status, data);
   }

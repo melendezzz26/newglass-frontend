@@ -13,6 +13,7 @@ export const CRITICAL_E2E_SPECS = Object.freeze([
   'optimization-policy-audit.spec.js',
   's1-optimization-ui.spec.js',
   's1-post-review.spec.js',
+  'sse-live-orders.spec.js',
   'ta-dashboard.spec.js',
   'ta036-retazo-personalizado.spec.js',
   'ta037-load-feedback.spec.js',

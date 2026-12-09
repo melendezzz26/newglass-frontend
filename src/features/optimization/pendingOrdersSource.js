@@ -1,11 +1,34 @@
 import { listOrders } from '../orders/ordersApi';
 
 // Complete snapshots only: a partial pagination response must never remove selection.
-export function createPendingOrdersSource({ token, intervalMs = 15000, request = listOrders,
-  schedule = setTimeout, cancel = clearTimeout } = {}) {
+//
+// Observación docente: con `events` (canal SSE de shared/serverEvents) la lista se actualiza
+// solo cuando el servidor avisa de un cambio de pedido; mientras el canal está en vivo no se
+// consulta periódicamente. Si el canal no está disponible, se vuelve a un sondeo de respaldo
+// lento (fallbackIntervalMs) para no repetir el consumo de cuota de la base de datos.
+// Publica { type: 'realtime', live } para que la vista oculte el botón de actualizar, y
+// { type: 'comparison', id, estado } cuando el servidor avisa de un cambio de comparación.
+// "conectado" (al abrir o reabrir el stream) recarga la lista para cubrir lo que cambió sin
+// conexión; "resync" lo maneja el canal reconectando, y el nuevo "conectado" recarga.
+export function createPendingOrdersSource({ token, intervalMs = 15000, fallbackIntervalMs = 60000, request = listOrders,
+  schedule = setTimeout, cancel = clearTimeout, events = null } = {}) {
   const listeners = new Set();
-  let controller, timer, busy = false, disposed = false, generation = 0;
+  let controller, timer, busy = false, disposed = false, generation = 0, live = false, unsubscribeEvents = null;
   const publish = event => listeners.forEach(listener => listener(event));
+  const pollEvery = () => (events ? fallbackIntervalMs : intervalMs);
+  function onChannel(message) {
+    if (disposed) return;
+    if (message.kind === 'status') {
+      const nextLive = message.status === 'live';
+      if (nextLive !== live) {
+        live = nextLive;
+        publish({ type: 'realtime', live });
+        if (live) cancel(timer); // La recarga la dispara el evento "conectado" del servidor.
+        else if (!busy) { cancel(timer); timer = schedule(refresh, pollEvery()); }
+      }
+    } else if (message.type === 'pedido' || message.type === 'conectado') refresh();
+    else if (message.type === 'comparacion') publish({ type: 'comparison', id: message.data?.id, estado: message.data?.estado });
+  }
   async function refresh({ force = false } = {}) {
     if (force && !disposed) {
       generation++;
@@ -34,14 +57,22 @@ export function createPendingOrdersSource({ token, intervalMs = 15000, request =
     } finally {
       if (current === generation) {
         busy = false;
-        if (!disposed) timer = schedule(refresh, intervalMs);
+        if (!disposed && !live) timer = schedule(refresh, pollEvery());
       }
     }
   }
   return {
-    load() { disposed = false; return refresh(); }, refresh,
+    load() {
+      disposed = false;
+      if (events && !unsubscribeEvents) { unsubscribeEvents = events.subscribe(onChannel); events.start(); }
+      return refresh();
+    },
+    refresh,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
-    dispose() { disposed = true; generation++; busy = false; cancel(timer); controller?.abort(); listeners.clear(); },
+    dispose() {
+      disposed = true; generation++; busy = false; cancel(timer); controller?.abort(); listeners.clear();
+      unsubscribeEvents?.(); unsubscribeEvents = null; events?.stop(); live = false;
+    },
   };
 }
 

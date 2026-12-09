@@ -16,11 +16,12 @@ import { OptimizationPage } from './features/optimization';
 import { DashboardPage } from './features/dashboard';
 
 import { NavigationContext } from './shared/components/NavigationContext';
+import { ConnectionNotice, ErrorBoundary, FeedbackMessage } from './shared/components/feedback';
 import './App.css';
 
 function App({ optimizationMode = 'first-fit' }) {
   
- const { session, isChecking, notice, signIn, signOut, refresh } = useSession();
+  const { session, isChecking, checkError, notice, signIn, signOut, refresh, retryCheck } = useSession();
   const [view, setView] = useState('dashboard');
   const [originRunId, setOriginRunId] = useState(null);
   const handleSignOut = useCallback(message => {
@@ -42,8 +43,23 @@ function App({ optimizationMode = 'first-fit' }) {
     return <p className="app-status" role="status">Comprobando la sesión…</p>;
   }
 
+  if (!session && checkError) {
+    return (
+      <main className="ng-ui app-session-error">
+        <ConnectionNotice />
+        <FeedbackMessage variant="error" title="No se pudo comprobar tu sesión">
+          <p>{checkError}</p>
+        </FeedbackMessage>
+        <div className="app-session-error__actions">
+          <button type="button" className="ng-button ng-button--primary" onClick={retryCheck}>Reintentar</button>
+          <button type="button" className="ng-button" onClick={() => signOut('Inicia sesión otra vez.')}>Iniciar sesión de nuevo</button>
+        </div>
+      </main>
+    );
+  }
+
   if (!session) {
-    return <LoginForm onSignIn={handleSignIn} notice={notice} />;
+    return <><ConnectionNotice /><LoginForm onSignIn={handleSignIn} notice={notice} /></>;
   }
 
   const showOrdersOption = canManageOrders(session.usuario);
@@ -79,7 +95,14 @@ function App({ optimizationMode = 'first-fit' }) {
     toolbar={toolbar}
   />;
 
-  return <NavigationContext.Provider value={{ onNavigate: handleNavigate, availableViews: allowedViews }}>{page}</NavigationContext.Provider>;
+  return (
+    <NavigationContext.Provider value={{ onNavigate: handleNavigate, availableViews: allowedViews }}>
+      <ConnectionNotice />
+      <ErrorBoundary resetKey={currentView} onHome={currentView === fallbackView ? undefined : () => handleNavigate(fallbackView)}>
+        {page}
+      </ErrorBoundary>
+    </NavigationContext.Provider>
+  );
 }
 
 export default App;

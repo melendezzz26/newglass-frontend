@@ -16,10 +16,35 @@ afterEach(() => vi.unstubAllGlobals());
 test('rechaza búsqueda alfabética sin enviar la solicitud', () => {
   render(<Harness />);
   fireEvent.change(screen.getByLabelText('Buscar por'), { target: { value: 'document' } });
+  // Observación docente: las letras no llegan al campo y se explica por qué.
   fireEvent.change(screen.getByLabelText('Documento del cliente'), { target: { value: 'abcdefgh' } });
+  expect(screen.getByLabelText('Documento del cliente')).toHaveValue('');
+  expect(screen.getByText('El DNI o RUC solo admite números.')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Buscar', exact: true })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Documento del cliente'), { target: { value: '7123a' } });
+  expect(screen.getByLabelText('Documento del cliente')).toHaveValue('7123');
   fireEvent.click(screen.getByRole('button', { name: 'Buscar', exact: true }));
   expect(screen.getByText('Ingresa un DNI de 8 dígitos o un RUC de 11 dígitos.')).toBeVisible();
   expect(fetch).not.toHaveBeenCalled();
+});
+
+test('al cambiar a DNI o RUC se descartan las letras ya escritas', () => {
+  render(<Harness />);
+  fireEvent.change(screen.getByLabelText('Nombre del cliente'), { target: { value: 'Ana 123' } });
+  fireEvent.change(screen.getByLabelText('Buscar por'), { target: { value: 'document' } });
+  expect(screen.getByLabelText('Documento del cliente')).toHaveValue('123');
+});
+
+test('número de documento y teléfono del alta solo admiten números', () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: 'bfbdfbdfb' } });
+  expect(screen.getByLabelText('Número de documento')).toHaveValue('');
+  expect(screen.getByText('El número de documento solo admite números.')).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Teléfono / celular'), { target: { value: '98x765' } });
+  expect(screen.getByLabelText('Teléfono / celular')).toHaveValue('98765');
+  expect(screen.getByText('El teléfono solo admite números.')).toBeVisible();
 });
 
 test('valida documento y teléfono cerca de cada campo', () => {
@@ -72,7 +97,7 @@ test('muestra carga, vacío, fallo controlado y permite reintentar', async () =>
   expect(screen.getByText('No se encontraron clientes')).toBeVisible();
   fetch.mockRejectedValueOnce(new Error('private network failure'));
   fireEvent.click(screen.getByRole('button', { name: 'Buscar', exact: true }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Revisa la conexión');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Revisa tu conexión');
   expect(screen.getByRole('alert')).not.toHaveTextContent('private');
   fireEvent.click(screen.getByRole('button', { name: 'Buscar', exact: true }));
   expect(await screen.findByText('Vidrios Norte')).toBeVisible();
@@ -82,7 +107,10 @@ test('registra con campos opcionales y selecciona automáticamente; doble envío
   render(<Harness />);
   fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
   expect(screen.getByLabelText('Nombre o razón social')).toHaveFocus();
-  expect(screen.getByRole('button', { name: 'Registrar y seleccionar' })).toBeDisabled();
+  // Sin nombre, el botón explica qué falta en lugar de quedar deshabilitado sin aviso.
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
+  expect(screen.getByText('Ingresa el nombre o la razón social.')).toBeVisible();
+  expect(fetch).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: ' Vidrios Norte ' } });
   fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
   fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });

@@ -352,7 +352,9 @@ describe('HU-014: historial', () => {
       .mockResolvedValueOnce(response({ detail: 'Fallo temporal' }, 500))
       .mockResolvedValueOnce(response([historyMovement]))
     await user.click(screen.getByRole('button', { name: 'Ver historial de plancha #4' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Fallo temporal')
+    // El detalle de un 500 no se muestra: se informa un error interno con opción de reintento.
+    expect(await screen.findByRole('alert')).toHaveTextContent('error interno')
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Fallo temporal')
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByText('Baja por merma')).toBeVisible()
     expect(fetch.mock.calls.filter(([url]) => String(url).includes('/planchas/4/movimientos'))).toHaveLength(2)

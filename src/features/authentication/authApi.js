@@ -1,9 +1,8 @@
 // Acceso a la API de autenticación y manejo de la sesión en el navegador.
 import { API_URL } from '../../shared/apiUrl';
+import { UNEXPECTED_RESPONSE_MESSAGE, fetchWithTimeout, messageForResponse } from '../../shared/httpErrors';
 
 const SESSION_KEY = 'optimizador.auth';
-
-const CONNECTION_ERROR = 'No se pudo conectar con el servidor. Comprueba que el backend esté en ejecución.';
 
 // Error de la API con el código HTTP, para que quien lo reciba pueda decidir qué hacer.
 export class AuthError extends Error {
@@ -45,23 +44,26 @@ function saveSession(session) {
   return session;
 }
 
+// El backend envía mensajes ya redactados para el usuario en "detail" (4xx); un 5xx usa un
+// texto genérico para no mostrar detalles internos.
 function messageFor(status, data) {
-  // El backend envía mensajes ya redactados para el usuario en "detail".
-  if (typeof data?.detail === 'string') return data.detail;
-  if (status === 422) return 'Revisa el usuario y la contraseña ingresados.';
-  return 'No se pudo completar la solicitud. Inténtalo otra vez.';
+  return messageForResponse(status, data, {
+    validationFallback: 'Revisa el usuario y la contraseña ingresados.',
+    statusMessages: { 401: 'Tu sesión venció. Inicia sesión otra vez.' },
+  });
 }
 
 async function request(path, options) {
-  let response;
+  let result;
   try {
-    response = await fetch(`${API_URL}/api/auth${path}`, options);
-  } catch {
-    throw new AuthError(CONNECTION_ERROR);
+    result = await fetchWithTimeout(`${API_URL}/api/auth${path}`, options);
+  } catch (error) {
+    // 0: sin conexión o tiempo agotado; la pantalla puede ofrecer reintentar.
+    throw new AuthError(error.message);
   }
-  const data = await response.json().catch(() => null);
+  const { response, data } = result;
   if (!response.ok) throw new AuthError(messageFor(response.status, data), response.status);
-  if (!data) throw new AuthError('El servidor devolvió una respuesta inesperada.', response.status);
+  if (!data) throw new AuthError(UNEXPECTED_RESPONSE_MESSAGE, response.status);
   return data;
 }
 

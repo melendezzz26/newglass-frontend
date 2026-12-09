@@ -6,6 +6,7 @@ import { AppShell } from '../../shared/components/AppShell';
 import { ActionBar, PageCard, PageHeader } from '../../shared/components/PageLayout';
 import { ConfirmDialog, EmptyState, FeedbackMessage, LoadingState } from '../../shared/components/feedback';
 import { createPendingOrdersSource } from './pendingOrdersSource';
+import { createServerEventsChannel } from '../../shared/serverEvents';
 import { createBackendRunAdapter } from './runApi';
 import { pieceCount, runErrorFeedback } from './optimizationModel';
 import { OptimizationStages } from './OptimizationStages';
@@ -194,7 +195,7 @@ function OptimizationWorkspace({ source, adapter, onSessionExpired, user, result
 }
 
 function OptimizationContent({ user, result, initialRunId, token, source: providedSource, adapter: providedAdapter, onSessionExpired, durable = false, readOnly = false }) {
-  const source = useMemo(() => providedSource ?? (!readOnly && canExecuteOptimization(user) ? createPendingOrdersSource({ token }) : { load() {}, refresh() {}, subscribe() { return () => {}; }, dispose() {} }), [providedSource, readOnly, token, user]);
+  const source = useMemo(() => providedSource ?? (!readOnly && canExecuteOptimization(user) ? createPendingOrdersSource({ token, events: createServerEventsChannel({ token }) }) : { load() {}, refresh() {}, subscribe() { return () => {}; }, dispose() {} }), [providedSource, readOnly, token, user]);
   const adapter = useMemo(() => providedAdapter ?? createBackendRunAdapter({ token, streamProfile: 'visual-v2' }), [providedAdapter, token]);
   const [originResult, setOriginResult] = useState(null);
   const [originError, setOriginError] = useState('');

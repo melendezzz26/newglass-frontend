@@ -274,6 +274,7 @@ export function InventoryPage({ onSessionExpired, toolbar, user, onOpenCut }) {
   const [retazos, setRetazos] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [showPlanchaForm, setShowPlanchaForm] = useState(false);
   const [showRetazoForm, setShowRetazoForm] = useState(false);
   const [editingPlancha, setEditingPlancha] = useState(null);
@@ -316,7 +317,13 @@ export function InventoryPage({ onSessionExpired, toolbar, user, onOpenCut }) {
         if (active) setIsLoading(false);
       });
     return () => { active = false; };
-  }, [handleApiError]);
+  }, [handleApiError, loadAttempt]);
+
+  function retryLoad() {
+    setLoadError('');
+    setIsLoading(true);
+    setLoadAttempt((attempt) => attempt + 1);
+  }
 
   function openPlanchaForm() {
     if (isInventoryActionPending) return;
@@ -772,6 +779,7 @@ export function InventoryPage({ onSessionExpired, toolbar, user, onOpenCut }) {
       {loadError && (
         <PageCard className="inventory-state">
           <FeedbackMessage variant="error" title="No se pudo cargar el inventario">{loadError}</FeedbackMessage>
+          <button type="button" className="ng-button" onClick={retryLoad}>Reintentar</button>
         </PageCard>
       )}
 

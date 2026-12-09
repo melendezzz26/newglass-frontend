@@ -225,7 +225,7 @@
   background: var(--ng-surface); border-top: 1px solid var(--ng-border-subtle);
   padding: var(--ng-space-3) 0;
 }
-.orders-form-footer .ng-action-bar { margin-top: 0; padding-top: 0; border-top: 0; }
+
 @media (max-width: 600px) {
   .orders-group-toggle { flex-wrap: wrap; }
   .orders-group-toggle > span:first-child { flex-basis: 65%; }
@@ -240,4 +240,27 @@
   background: #fffbeb;
   color: #78350f;
   font-size: 14px;
+}
+
+/* Pie de acciones del pedido: se lee como acción de todo el formulario (observación docente). */
+.orders-form-footer {
+  margin-top: var(--ng-space-6);
+  padding-top: var(--ng-space-4);
+  border-top: 2px solid var(--ng-border-subtle);
+}
+.orders-form-footer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ng-space-3);
+}
+.orders-form-footer__start,
+.orders-form-footer__end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ng-space-3); }
+.orders-form-footer__summary { margin: 0; color: var(--ng-text-600); font-size: 14px; }
+.orders-form-footer__cancel { border-color: var(--ng-error); color: var(--ng-error); }
+@media (max-width: 600px) {
+  .orders-form-footer__bar { flex-direction: column-reverse; align-items: stretch; }
+  .orders-form-footer__start > .ng-button,
+  .orders-form-footer__end > .ng-button { width: 100%; }
 }

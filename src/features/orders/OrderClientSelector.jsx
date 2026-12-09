@@ -6,6 +6,15 @@ import '../../shared/components/ui.css';
 import './OrderClientSelector.css';
 
 const emptyDraft = { nombre_razon_social: '', tipo_documento: '', numero_documento: '', telefono: '' };
+// Observación docente: DNI, RUC y teléfono solo admiten números. Las letras y símbolos no se
+// escriben en el campo, y un aviso explica por qué se descartaron.
+const onlyDigits = (value) => value.replace(/[^0-9]/g, '');
+const DIGITS_ONLY_MESSAGE = {
+  search: 'El DNI o RUC solo admite números.',
+  numero_documento: 'El número de documento solo admite números.',
+  telefono: 'El teléfono solo admite números.',
+};
+
 const documentLabel = (client) => [client.tipo_documento, client.numero_documento].filter(Boolean).join(' — ') || 'Sin documento';
 
 export default function OrderClientSelector({ value, onChange, disabled, token }) {
@@ -118,10 +127,17 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
                   ref={key === 'nombre_razon_social' ? nameInput : undefined}
                   type={key === 'telefono' ? 'tel' : 'text'} required={key === 'nombre_razon_social'}
                   inputMode={key === 'telefono' || key === 'numero_documento' ? 'numeric' : undefined}
-                  maxLength={key === 'telefono' ? 9 : key === 'numero_documento' ? (draft.tipo_documento === 'DNI' ? 8 : 11) : undefined}
+                  maxLength={key === 'telefono' ? 9 : key === 'numero_documento' ? (draft.tipo_documento === 'DNI' ? 8 : 11) : 200}
                   disabled={disabled || busy || key === 'numero_documento' && !draft.tipo_documento}
                   aria-invalid={!!fieldErrors[key]} aria-describedby={fieldErrors[key] ? `client-${key}-error` : undefined}
-                  onChange={(event) => { setDraft({ ...draft, [key]: event.target.value }); setFieldErrors({ ...fieldErrors, [key]: '' }); }} />}
+                  pattern={key === 'telefono' || key === 'numero_documento' ? '[0-9]*' : undefined}
+                  onChange={(event) => {
+                    const typed = event.target.value;
+                    const numeric = key === 'telefono' || key === 'numero_documento';
+                    const next = numeric ? onlyDigits(typed) : typed;
+                    setDraft({ ...draft, [key]: next });
+                    setFieldErrors({ ...fieldErrors, [key]: numeric && next !== typed ? DIGITS_ONLY_MESSAGE[key] : '' });
+                  }} />}
                 {fieldErrors[key] && <p id={`client-${key}-error`} role="alert">{fieldErrors[key]}</p>}
               </div>
             ))}
@@ -141,7 +157,13 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
             <div className="ng-field">
               <label htmlFor="client-mode">Buscar por</label>
               <select id="client-mode" className="ng-control" value={mode} disabled={disabled || busy}
-                onChange={(event) => { setMode(event.target.value); setResults(null); }}>
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setMode(next);
+                  setResults(null);
+                  setFieldErrors({});
+                  if (next === 'document') setQuery((current) => onlyDigits(current).slice(0, 11));
+                }}>
                 <option value="query">Nombre o razón social</option>
                 <option value="document">DNI o RUC</option>
               </select>
@@ -149,8 +171,16 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
             <div className="ng-field">
               <label htmlFor="client-search">{mode === 'document' ? 'Documento del cliente' : 'Nombre del cliente'}</label>
               <input id="client-search" className="ng-control" ref={searchInput} value={query} disabled={disabled || busy}
-                inputMode={mode === 'document' ? 'numeric' : undefined} aria-invalid={!!fieldErrors.search} aria-describedby={fieldErrors.search ? 'client-search-error' : undefined}
-                onChange={(event) => { setQuery(event.target.value); setResults(null); setFieldErrors({}); }} />
+                inputMode={mode === 'document' ? 'numeric' : undefined} pattern={mode === 'document' ? '[0-9]*' : undefined}
+                maxLength={mode === 'document' ? 11 : 100}
+                aria-invalid={!!fieldErrors.search} aria-describedby={fieldErrors.search ? 'client-search-error' : undefined}
+                onChange={(event) => {
+                  const typed = event.target.value;
+                  const next = mode === 'document' ? onlyDigits(typed).slice(0, 11) : typed;
+                  setQuery(next);
+                  setResults(null);
+                  setFieldErrors(next !== typed ? { search: DIGITS_ONLY_MESSAGE.search } : {});
+                }} />
               {fieldErrors.search && <p id="client-search-error" role="alert">{fieldErrors.search}</p>}
             </div>
             <button className="ng-button ng-button--primary" disabled={disabled || busy || !query.trim()} aria-busy={busy}>

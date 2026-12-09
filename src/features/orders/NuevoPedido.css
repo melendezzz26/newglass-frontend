@@ -107,7 +107,8 @@
 /* --- FILA LINEAL DENTRO DE LA TARJETA --- */
 .orders-fields-row {
   display: flex;
-  align-items: flex-end;
+  /* Arriba: un mensaje de error bajo un campo no debe desalinear las etiquetas de la fila. */
+  align-items: flex-start;
   flex-wrap: nowrap;
   gap: var(--ng-space-4) var(--ng-space-6);
   /* Añadimos padding arriba (4px), derecha (4px), abajo (8px) para que el focus no se corte, y mantenemos el padding izquierdo original */

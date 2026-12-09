@@ -127,7 +127,7 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
                   ref={key === 'nombre_razon_social' ? nameInput : undefined}
                   type={key === 'telefono' ? 'tel' : 'text'} required={key === 'nombre_razon_social'}
                   inputMode={key === 'telefono' || key === 'numero_documento' ? 'numeric' : undefined}
-                  maxLength={key === 'telefono' ? 9 : key === 'numero_documento' ? (draft.tipo_documento === 'DNI' ? 8 : 11) : 200}
+                  maxLength={key === 'telefono' ? 9 : key === 'numero_documento' ? (draft.tipo_documento === 'DNI' ? 8 : 11) : 150}
                   disabled={disabled || busy || key === 'numero_documento' && !draft.tipo_documento}
                   aria-invalid={!!fieldErrors[key]} aria-describedby={fieldErrors[key] ? `client-${key}-error` : undefined}
                   pattern={key === 'telefono' || key === 'numero_documento' ? '[0-9]*' : undefined}
@@ -172,7 +172,7 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
               <label htmlFor="client-search">{mode === 'document' ? 'Documento del cliente' : 'Nombre del cliente'}</label>
               <input id="client-search" className="ng-control" ref={searchInput} value={query} disabled={disabled || busy}
                 inputMode={mode === 'document' ? 'numeric' : undefined} pattern={mode === 'document' ? '[0-9]*' : undefined}
-                maxLength={mode === 'document' ? 11 : 100}
+                maxLength={mode === 'document' ? 11 : 150}
                 aria-invalid={!!fieldErrors.search} aria-describedby={fieldErrors.search ? 'client-search-error' : undefined}
                 onChange={(event) => {
                   const typed = event.target.value;

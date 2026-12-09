@@ -28,6 +28,9 @@ test('con el canal en vivo no consulta periódicamente y refresca solo ante un e
   schedule.mockClear();
   events.emit({ kind: 'status', status: 'live' });
   expect(listener).toHaveBeenCalledWith({ type: 'realtime', live: true });
+  expect(request).toHaveBeenCalledTimes(1);
+  // "conectado" recarga lo que cambió mientras no había conexión.
+  events.emit({ kind: 'event', type: 'conectado', data: {} });
   await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
   expect(schedule).not.toHaveBeenCalled();
 

@@ -7,7 +7,11 @@ import { API_URL } from './apiUrl';
 // Contrato acordado con el backend: GET /api/events, text/event-stream.
 //   event: pedido       data: {"id_pedido": n, "estado": "...", "accion": "..."}
 //   event: comparacion  data: {"id": n, "estado": "..."}
+//   event: conectado    data: {}   al abrir el stream: hay que recargar lo que cambió sin conexión.
+//   event: resync       el cliente se quedó atrás; el servidor cierra y hay que reconectar y recargar.
 //   ": ping" cada 20 s para mantener viva la conexión.
+// El servidor cierra al vencer el token o a los 15 min; al reconectar, 401 = sesión vencida y
+// 429 = demasiadas pestañas del mismo usuario (se espera Retry-After, 30 s por defecto).
 // Si la ruta no existe (404/405/501), el canal queda "unavailable" y quien lo usa vuelve al
 // sondeo lento de respaldo.
 
@@ -67,10 +71,11 @@ export function createServerEventsChannel({
     emit({ kind: 'status', status });
   };
 
-  function scheduleReconnect() {
+  function scheduleReconnect(delayMs = null) {
     if (!running) return;
     setStatus('reconnecting');
     cancel(timer);
+    if (delayMs !== null) { timer = schedule(connect, delayMs); return; }
     timer = schedule(connect, retryMs);
     retryMs = Math.min(retryMs * 2, maxRetryMs);
   }
@@ -96,6 +101,11 @@ export function createServerEventsChannel({
     if (current.signal.aborted) return;
     if (UNAVAILABLE_STATUSES.has(response.status)) { running = false; setStatus('unavailable'); return; }
     if (response.status === 401 || response.status === 403) { running = false; setStatus('unauthorized'); return; }
+    if (response.status === 429) {
+      const seconds = Number(response.headers?.get?.('Retry-After'));
+      scheduleReconnect(Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 30000);
+      return;
+    }
     if (!response.ok || !response.body?.getReader) { scheduleReconnect(); return; }
 
     retryMs = minRetryMs;
@@ -103,6 +113,7 @@ export function createServerEventsChannel({
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
+    let resync = false;
     try {
       for (;;) {
         const { value, done } = await reader.read();
@@ -112,11 +123,15 @@ export function createServerEventsChannel({
         buffer = parsed.rest;
         if (parsed.retry !== null) retryMs = Math.max(1000, Math.min(parsed.retry, maxRetryMs));
         parsed.events.forEach((event) => emit({ kind: 'event', ...event }));
+        if (parsed.events.some((event) => event.type === 'resync')) { resync = true; break; }
       }
     } catch {
       // Corte de red o cancelación: se decide abajo.
     }
-    if (!current.signal.aborted) scheduleReconnect();
+    if (current.signal.aborted) return;
+    // resync: reconexión inmediata; el evento "conectado" del nuevo stream dispara la recarga.
+    if (resync) { current.abort(); scheduleReconnect(0); return; }
+    scheduleReconnect();
   }
 
   return {

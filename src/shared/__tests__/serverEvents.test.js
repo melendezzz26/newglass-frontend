@@ -67,4 +67,27 @@ describe('createServerEventsChannel', () => {
     expect(schedule.mock.calls[1][1]).toBe(8000);
     channel.stop();
   });
+
+  it('resync reconecta de inmediato', async () => {
+    const schedule = vi.fn();
+    const fetchImpl = vi.fn().mockResolvedValue(streamResponse(['event: conectado\ndata: {}\n\nevent: resync\ndata: {}\n\n', 'event: pedido\ndata: {"id_pedido": 1}\n\n']));
+    const channel = createServerEventsChannel({ fetchImpl, schedule });
+    const listener = vi.fn(); channel.subscribe(listener);
+    channel.start();
+    await vi.waitFor(() => expect(schedule).toHaveBeenCalledWith(expect.any(Function), 0));
+    expect(listener).toHaveBeenCalledWith({ kind: 'event', type: 'resync', data: {} });
+    // Lo que llega después del resync en el stream viejo se descarta.
+    expect(listener).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'pedido' }));
+    channel.stop();
+  });
+
+  it('429 espera el Retry-After antes de reintentar', async () => {
+    const schedule = vi.fn();
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: false, status: 429, headers: { get: () => '30' } });
+    const channel = createServerEventsChannel({ fetchImpl, schedule });
+    channel.start();
+    await vi.waitFor(() => expect(schedule).toHaveBeenCalledWith(expect.any(Function), 30000));
+    expect(channel.status).toBe('reconnecting');
+    channel.stop();
+  });
 });

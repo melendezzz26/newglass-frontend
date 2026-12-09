@@ -8,6 +8,8 @@ import { listOrders } from '../orders/ordersApi';
 // lento (fallbackIntervalMs) para no repetir el consumo de cuota de la base de datos.
 // Publica { type: 'realtime', live } para que la vista oculte el botón de actualizar, y
 // { type: 'comparison', id, estado } cuando el servidor avisa de un cambio de comparación.
+// "conectado" (al abrir o reabrir el stream) recarga la lista para cubrir lo que cambió sin
+// conexión; "resync" lo maneja el canal reconectando, y el nuevo "conectado" recarga.
 export function createPendingOrdersSource({ token, intervalMs = 15000, fallbackIntervalMs = 60000, request = listOrders,
   schedule = setTimeout, cancel = clearTimeout, events = null } = {}) {
   const listeners = new Set();
@@ -21,10 +23,10 @@ export function createPendingOrdersSource({ token, intervalMs = 15000, fallbackI
       if (nextLive !== live) {
         live = nextLive;
         publish({ type: 'realtime', live });
-        if (live) { cancel(timer); refresh(); } // Al (re)conectar se sincroniza una vez.
+        if (live) cancel(timer); // La recarga la dispara el evento "conectado" del servidor.
         else if (!busy) { cancel(timer); timer = schedule(refresh, pollEvery()); }
       }
-    } else if (message.type === 'pedido') refresh();
+    } else if (message.type === 'pedido' || message.type === 'conectado') refresh();
     else if (message.type === 'comparacion') publish({ type: 'comparison', id: message.data?.id, estado: message.data?.estado });
   }
   async function refresh({ force = false } = {}) {

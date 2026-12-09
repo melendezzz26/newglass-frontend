@@ -159,7 +159,7 @@ la sesión. Cada punto indica qué cambio lo resuelve.
 | Punto del profesor | Cambio | Archivos | Pruebas |
 |---|---|---|---|
 | El DNI o RUC no debe admitir letras (captura de búsqueda con «fdfdffrefffef») | En modo «DNI o RUC», el campo descarta letras y símbolos mientras se escribe, admite como máximo 11 dígitos y muestra «El DNI o RUC solo admite números». Al pasar de «Nombre» a «DNI o RUC», se borran las letras ya escritas. | `OrderClientSelector.jsx` | `OrderClientSelector.test.jsx` |
-| En registrar cliente tampoco debe haber letras donde solo van números (captura con documento y teléfono en letras) | Número de documento y teléfono solo admiten dígitos, con aviso junto al campo. El tipo de documento ya era una lista DNI/RUC en `main`. El nombre admite como máximo 200 caracteres. | `OrderClientSelector.jsx` | `OrderClientSelector.test.jsx` |
+| En registrar cliente tampoco debe haber letras donde solo van números (captura con documento y teléfono en letras) | Número de documento y teléfono solo admiten dígitos, con aviso junto al campo. El tipo de documento ya era una lista DNI/RUC en `main`. El nombre y la búsqueda admiten como máximo 150 caracteres, igual que el backend. | `OrderClientSelector.jsx` | `OrderClientSelector.test.jsx` |
 | Poner un límite a la cantidad (captura con «2.5e+23 piezas») | La cantidad de cada pieza admite como máximo 4 cifras, así que ya no se pueden escribir millones. Si se escribe más de 500, aparece al instante «La cantidad máxima por pieza es 500. Ingresa un número entero de 1 a 500». El total del grupo se muestra con separador de miles, nunca en notación científica, y el pie indica «N de 500 piezas». | `FormularioPedido.jsx` | `TeacherFeedback.test.jsx` |
 | El botón Cancelar debería estar mejor ubicado: cancela todo el formulario (captura del pie) | Cancelar pasa a un pie propio, «Acciones del pedido», separado del contenido por una línea. Queda a la izquierda, con estilo de acción de descarte y lejos de Guardar. El pie resume el pedido completo (cliente y piezas sobre 500). Si no hay nada que cancelar (sin cliente ni piezas), el botón se deshabilita. | `FormularioPedido.jsx`, `NuevoPedido.css` | `TeacherFeedback.test.jsx` |
 | Usar notificaciones del servidor para actualizar pedidos y quitar el botón «Actualizar» (captura de «Actualizar resultado») | Nuevo canal SSE (`src/shared/serverEvents.js`) que lee `GET /api/events` con `fetch` y el token en la cabecera. Cuando el canal está en vivo no hay sondeo: la lista de pedidos pendientes se vuelve a consultar solo al llegar un evento `pedido`, y la comparación abierta se recarga con un evento `comparacion`. El botón «Actualizar resultado» desaparece y en su lugar se ve «● Actualización en tiempo real». Si el backend todavía no tiene la ruta (404), o la conexión se cae y está reconectando, se vuelve a un sondeo de respaldo cada 60 s (antes era cada 15 s) y el botón vuelve a aparecer. | `serverEvents.js`, `pendingOrdersSource.js`, `comparisonController.js`, `ComparisonWorkspace.jsx`, `OptimizationPage.jsx` | `serverEvents.test.js`, `PendingOrdersRealtime.test.jsx`, `ComparisonWorkspaceV2.test.jsx` |
@@ -183,12 +183,27 @@ intento, hasta 60 s.
 
 Cada consulta puede pedir varias páginas si hay más de 100 pedidos pendientes.
 
+**Prueba de punta a punta con dos usuarios** (backend en la rama `claude/project-thread-o2c86w`
+con PostgreSQL 16 local; frontend con `VITE_OPTIMIZATION_MODE=distributed-v2`, como en Pages):
+
+1. Un administrador abre Optimización. Aparece «● Actualización en tiempo real» y no hay botón
+   «Actualizar resultado».
+2. Desde otra sesión, un operario registra un pedido por la API.
+3. El pedido nuevo aparece en la pantalla del administrador **49 ms** después, sin recargar.
+4. Durante 40 s sin cambios, la pantalla hizo **0** consultas a `/api/orders`.
+
+El stream entregó `retry: 5000`, `event: conectado` y `event: pedido {"accion":"creado",...}`, con
+`Cache-Control: no-cache` y `X-Accel-Buffering: no`. Las capturas están en
+`/mnt/project-files/frontend-validaciones/evidencia/`: `sse-pedido-nuevo-sin-recargar.png`,
+`pedido-cantidad-limite-y-pie.png` y `cliente-documento-solo-numeros.png`. En esta última, al
+escribir «fdf20ab6» en el documento quedó «206».
+
 ## Resultado de las pruebas
 
 | Suite | Antes | Después |
 |---|---|---|
 | Unitarias (`node --test`) | 222 / 222 | 222 / 222 |
-| Componentes (Vitest) | 677 / 677 | 747 / 747 |
+| Componentes (Vitest) | 677 / 677 | 749 / 749 |
 | `eslint .` | Sin errores | Sin errores |
 | `vite build` | Correcto | Correcto |
 

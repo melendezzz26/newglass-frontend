@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import comparisonV2 from '../../../../docs/contracts/optimization/comparison-v2.json';
 import comparisonV1 from '../../../../docs/contracts/optimization/comparison-v1.json';
@@ -9,7 +9,7 @@ import { withPermissions } from '../../authentication/__tests__/permissionFixtur
 const user = withPermissions({ id_usuario: 1, usuario: 'Operario', rol: 'Operario' });
 beforeEach(() => localStorage.clear());
 
-function setupV2({ partial = false, lostResponse = false, conflict = false, actingUser = user, beamStatistics = null, notStarted = false, separation, active = false, distributed = false, v2Only = false } = {}) {
+function setupV2({ partial = false, lostResponse = false, conflict = false, actingUser = user, beamStatistics = null, notStarted = false, separation, active = false, distributed = false, v2Only = false, wrapSource = value => value } = {}) {
   const current = structuredClone(partial ? comparisonV2.mixed : comparisonV2.completed);
   if (active) {
     current.status = 'EN_EJECUCION';
@@ -34,8 +34,8 @@ function setupV2({ partial = false, lostResponse = false, conflict = false, acti
     Object.assign(execution.diagnostic.statistics, { runtime_engine_started: 0, runtime_dispatched: 0, runtime_not_started_global: 1 });
   }
   current.requested_pieces = structuredClone(comparisonV1.completed.requested_pieces).map(piece => ({ ...piece, cantidad: 2 }));
-  const source = createFixturePendingOrdersSource([{ id_pedido: 1, cliente: 'Cliente de prueba',
-    piezas: current.requested_pieces }]);
+  const source = wrapSource(createFixturePendingOrdersSource([{ id_pedido: 1, cliente: 'Cliente de prueba',
+    piezas: current.requested_pieces }]));
   const apiV2 = {
     methods: comparisonV2.catalog.map(method => method.code),
     catalog: comparisonV2.catalog,
@@ -505,4 +505,18 @@ test('EN-UX-004 network failure keeps one operation key and never invents a canc
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBe(keys[1]);
   await screen.findByText(/El backend está deteniendo los motores/);
+});
+
+test('con notificaciones del servidor en vivo desaparece "Actualizar resultado" (observación docente)', async () => {
+  const listeners = new Set();
+  const wrapSource = source => ({ ...source,
+    subscribe(listener) { listeners.add(listener); const off = source.subscribe(listener); return () => { listeners.delete(listener); off(); }; } });
+  setupV2({ v2Only: true, wrapSource });
+  await screen.findByRole('checkbox', { name: /Pedido #1/ });
+  expect(screen.getByRole('button', { name: 'Actualizar resultado' })).toBeVisible();
+  act(() => listeners.forEach(listener => listener({ type: 'realtime', live: true })));
+  expect(screen.queryByRole('button', { name: 'Actualizar resultado' })).not.toBeInTheDocument();
+  expect(screen.getByText('Actualización en tiempo real')).toBeVisible();
+  act(() => listeners.forEach(listener => listener({ type: 'realtime', live: false })));
+  expect(screen.getByRole('button', { name: 'Actualizar resultado' })).toBeVisible();
 });

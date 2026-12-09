@@ -2,13 +2,27 @@ import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from 
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { ChevronDown, FileUp, Loader2, PackagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import { AppShell } from '../../shared/components/AppShell';
-import { ActionBar, PageCard, PageHeader } from '../../shared/components/PageLayout';
+import { PageCard, PageHeader } from '../../shared/components/PageLayout';
 import { ConfirmDialog, EmptyState, FeedbackMessage, FieldError, LoadingState } from '../../shared/components/feedback';
 import BulkImportPanel from './BulkImportPanel';
-import { addImportedPieces, importQuantityError, MAX_ORDER_UNITS, orderUnitTotal } from './bulkImportModel';
+import { addImportedPieces, importQuantityError, isBlankGroup, MAX_ORDER_UNITS, orderUnitTotal } from './bulkImportModel';
 import CustomPieceEditor from './CustomPieceEditor';
 import OrderClientSelector from './OrderClientSelector';
 import { validateConvexPolygon } from './convexityValidation';
+import { dimensionError } from '../../shared/numericLimits';
+import { getPlanchas } from '../inventory/inventoryApi';
+import { canViewInventory } from '../authentication';
+import { groupStockWarning, pieceBounds, sheetFitWarning } from './sheetFit';
+
+// Límite real del optimizador, el mismo que valida el backend: una pieza más grande se
+// guardaría pero nunca se podría cortar.
+const MAX_PIECE_MM = 4000;
+const PIECE_LIMIT_MESSAGE = `Cada medida de la pieza debe ser como máximo ${MAX_PIECE_MM} mm (ancho, alto o diámetro).`;
+
+function pieceTooLarge(piece) {
+  const bounds = pieceBounds(piece);
+  return Boolean(bounds) && (bounds.width > MAX_PIECE_MM + 1e-9 || bounds.height > MAX_PIECE_MM + 1e-9);
+}
 import { createSegments, getDrawingSegmentLength } from './segmentGeometry';
 import { createOrder, getOrder, listOrderMaterials, updateOrder } from './ordersApi';
 import './NuevoPedido.css';
@@ -57,11 +71,17 @@ function positiveNumber(value) {
   return value !== '' && Number.isFinite(Number(value)) && Number(value) > 0;
 }
 
+// Medida válida para la base: positiva, como máximo 2 decimales y dentro de NUMERIC.
+function validDimension(value) {
+  return dimensionError(value) === null;
+}
+
 function groupComplete(group) {
   return !!group.tipo_vidrio_id && positiveNumber(group.espesor) && group.piezas.length > 0 && group.piezas.every(piece => {
     if (!Number.isInteger(Number(piece.cantidad)) || Number(piece.cantidad) <= 0 || Number(piece.cantidad) > MAX_ORDER_UNITS) return false;
-    if (piece.tipo_forma === 'RECTANGULO') return positiveNumber(piece.dimensiones.width_mm) && positiveNumber(piece.dimensiones.height_mm);
-    if (piece.tipo_forma === 'CIRCUNFERENCIA') return positiveNumber(piece.dimensiones.radius_mm);
+    if (pieceTooLarge(piece)) return false;
+    if (piece.tipo_forma === 'RECTANGULO') return validDimension(piece.dimensiones.width_mm) && validDimension(piece.dimensiones.height_mm);
+    if (piece.tipo_forma === 'CIRCUNFERENCIA') return validDimension(piece.dimensiones.radius_mm);
     return validateConvexPolygon(piece.dimensiones.vertices).isValid;
   });
 }
@@ -130,6 +150,8 @@ export default function FormularioPedido({
   const editing = idPedido !== null && idPedido !== undefined;
   const creating = !editing && mode === 'create';
   const readOnly = editing && estadoPedido !== 'PENDIENTE';
+  // Hay algo que descartar: un cliente elegido o algún grupo con datos.
+  const hasDraft = Boolean(selectedClient) || materialGroups.some((group) => !isBlankGroup(group));
 
   const disableEditing = readOnly || isSubmitting;
 
@@ -207,6 +229,19 @@ export default function FormularioPedido({
     load();
     return () => controller.abort();
   }, [editing, idPedido, token, catalogAttempt]);
+
+  // Planchas para avisar si una pieza no cabe en ningún stock. Es opcional: sin permiso de
+  // inventario o si la consulta falla, el formulario funciona igual y no se muestra el aviso.
+  const [sheets, setSheets] = useState(null);
+  const mayReadSheets = Boolean(user && canViewInventory(user));
+  useEffect(() => {
+    if (!mayReadSheets) return undefined;
+    const controller = new AbortController();
+    getPlanchas({ signal: controller.signal, token })
+      .then((loaded) => { if (!controller.signal.aborted) setSheets(Array.isArray(loaded) ? loaded : null); })
+      .catch(() => { if (!controller.signal.aborted) setSheets(null); });
+    return () => controller.abort();
+  }, [mayReadSheets, token]);
 
   useEffect(() => {
     if (!piezaEnEdicion) return undefined;
@@ -288,7 +323,14 @@ export default function FormularioPedido({
       if (group.id !== groupId) return group;
       const updatedPiezas = group.piezas.map(piece => {
         if (piece.id !== pieceId) return piece;
-        if (field === 'cantidad') return { ...piece, cantidad: value === '' ? '' : Number(value) };
+        // Observación docente: un entero admite como máximo 4 cifras, así que ya no se pueden
+        // escribir millones; un valor entre 501 y 9999 muestra el límite explícito. Decimales y
+        // negativos se conservan para que la validación los explique.
+        if (field === 'cantidad') {
+          const raw = String(value).trim();
+          if (raw === '') return { ...piece, cantidad: '' };
+          return { ...piece, cantidad: Number(/^[0-9]+$/.test(raw) ? raw.slice(0, 4) : raw) };
+        }
         if (field === 'tipo_forma') {
           const dimensiones = value === 'RECTANGULO' ? { width_mm: '', height_mm: '' }
             : value === 'CIRCUNFERENCIA' ? { radius_mm: '' } : { vertices: [] };
@@ -351,13 +393,19 @@ export default function FormularioPedido({
     const errorId = `${id}-error`;
     let error = '';
 
-    if (touched[`${identifier}:${field}`]) {
+    const overLimit = field === 'cantidad' && value !== '' && Number(value) > MAX_ORDER_UNITS;
+    if (overLimit) {
+      error = `La cantidad máxima por pieza es ${MAX_ORDER_UNITS}. Ingresa un número entero de 1 a ${MAX_ORDER_UNITS}.`;
+    } else if (touched[`${identifier}:${field}`]) {
        if (field === 'material' && !value) error = 'Selecciona un vidrio.';
        else if (field === 'espesor' && !positiveNumber(value)) error = 'Selecciona un espesor válido.';
        else if (field === 'cantidad' && (!Number.isInteger(Number(value)) || Number(value) <= 0 || Number(value) > MAX_ORDER_UNITS)) error = `Ingresa una cantidad entera de 1 a ${MAX_ORDER_UNITS}.`;
        else if (field === 'width_mm' && !positiveNumber(value)) error = 'Ingresa un ancho mayor que 0.';
        else if (field === 'height_mm' && !positiveNumber(value)) error = 'Ingresa un alto mayor que 0.';
        else if (field === 'radius_mm' && !positiveNumber(value)) error = 'Ingresa un radio mayor que 0.';
+       else if (['width_mm', 'height_mm', 'radius_mm'].includes(field)) error = dimensionError(value) ?? '';
+       if (!error && (field === 'width_mm' || field === 'height_mm') && Number(value) > MAX_PIECE_MM) error = PIECE_LIMIT_MESSAGE;
+       if (!error && field === 'radius_mm' && Number(value) * 2 > MAX_PIECE_MM) error = PIECE_LIMIT_MESSAGE;
     }
 
     return {
@@ -482,6 +530,7 @@ export default function FormularioPedido({
                   const collapsed = collapsedGroups.includes(group.id);
                   const glass = tiposDisponibles.find(type => String(type.id_tipo_vidrio) === String(group.tipo_vidrio_id));
                   const total = group.piezas.reduce((sum, piece) => sum + (positiveNumber(piece.cantidad) ? Number(piece.cantidad) : 0), 0);
+                  const totalLabel = new Intl.NumberFormat('es-PE').format(total);
                   const summaryId = `${formId}-${group.id}-summary`;
                   const bodyId = `${formId}-${group.id}-body`;
                   return (
@@ -490,7 +539,7 @@ export default function FormularioPedido({
                         aria-expanded={!collapsed} aria-controls={bodyId}
                         onClick={() => setCollapsedGroups(current => collapsed ? current.filter(id => id !== group.id) : [...current, group.id])}>
                         <span>{glass?.nombre ?? 'Seleccionar vidrio'}{group.espesor ? ` · ${group.espesor} mm` : ''}</span>
-                        <span>{total} {total === 1 ? 'pieza' : 'piezas'}</span>
+                        <span>{totalLabel} {total === 1 ? 'pieza' : 'piezas'}</span>
                         <span className="orders-group-status">{groupComplete(group) ? 'Completo' : 'Por completar'}</span>
                         <ChevronDown size={18} aria-hidden="true" />
                       </button></h3>
@@ -535,6 +584,9 @@ export default function FormularioPedido({
                         )}
                       </div>
 
+                      {!readOnly && groupStockWarning(sheets, group.tipo_vidrio_id, group.espesor) && (
+                        <p className="orders-fit-warning" role="status">{groupStockWarning(sheets, group.tipo_vidrio_id, group.espesor)}</p>
+                      )}
                       <div className="orders-material-group__body">
                         <div className="orders-pieces-list">
                           {group.piezas.map((piece) => {
@@ -616,12 +668,18 @@ export default function FormularioPedido({
 
                                   <div className="orders-field">
                                     <label htmlFor={quantityField.id}>Cantidad</label>
-                                    <input {...quantityField} id={quantityField.id} type="number" min="1" max={MAX_ORDER_UNITS} step="1" placeholder="Cant." value={piece.cantidad} onChange={(e) => updatePiece(group.id, piece.id, 'cantidad', e.target.value)}
+                                    <input {...quantityField} id={quantityField.id} type="number" inputMode="numeric" min="1" max={MAX_ORDER_UNITS} step="1" placeholder={`1 a ${MAX_ORDER_UNITS}`} value={piece.cantidad} onChange={(e) => updatePiece(group.id, piece.id, 'cantidad', e.target.value)}
                                     disabled={disablePieceEditing} /* BLOQUEADO SI FALTA MATERIAL */
                                     className="ng-control orders-control orders-control--quantity" />
                                     {quantityField.error}
                                   </div>
                                 </div>
+                                {!readOnly && piece.tipo_forma === 'POLIGONO_CONVEXO' && pieceTooLarge(piece) && (
+                                  <FieldError>{PIECE_LIMIT_MESSAGE}</FieldError>
+                                )}
+                                {!readOnly && sheetFitWarning(piece, sheets, group.tipo_vidrio_id, group.espesor) && (
+                                  <p className="orders-fit-warning" role="status">{sheetFitWarning(piece, sheets, group.tipo_vidrio_id, group.espesor)}</p>
+                                )}
                               </div>
                             );
                           })}
@@ -655,14 +713,27 @@ export default function FormularioPedido({
           {creating && !selectedClient && <p id={`${formId}-client-help`}>Selecciona un cliente para guardar el pedido.</p>}
           {bulkImportHasBlockingObservations && <p id={`${formId}-import-help`}>Corrige las filas observadas antes de confirmar el pedido.</p>}
           {orderUnitTotal(materialGroups) > MAX_ORDER_UNITS && <p role="alert">El pedido no puede superar {MAX_ORDER_UNITS} unidades en total.</p>}
-          <footer className="orders-form-footer"><ActionBar>
-            {onCerrar && <button type="button" className="ng-button" onClick={() => setIsCancelDialogOpen(true)} disabled={isSubmitting}><X size={18} /> {editing ? 'Descartar cambios' : 'Cancelar pedido'}</button>}
-            {standalone && creating && <button type="button" className="ng-button" onClick={() => setIsCancelDialogOpen(true)} disabled={isSubmitting}><X size={18} /> Cancelar pedido</button>}
-            {!readOnly && <button type="button" className="ng-button ng-button--primary" onClick={saveOrder} aria-describedby={[creating && !selectedClient && `${formId}-client-help`, bulkImportHasBlockingObservations && `${formId}-import-help`].filter(Boolean).join(' ') || undefined} disabled={!isValid() || isSubmitting || bulkImportHasBlockingObservations}>
-              {isSubmitting ? <Loader2 size={18} className="ng-loading-icon" /> : <Save size={18} />}
-              {isSubmitting ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar pedido'}
-            </button>}
-          </ActionBar></footer>
+          {/* Observación docente: Cancelar afecta a todo el formulario. Va en el pie del pedido,
+              separado a la izquierda y lejos de Guardar, con un resumen que muestra que el pie
+              actúa sobre el pedido completo y no sobre el último grupo de piezas. */}
+          <footer className="orders-form-footer" aria-label="Acciones del pedido">
+            <div className="orders-form-footer__bar">
+              <div className="orders-form-footer__start">
+                {onCerrar && <button type="button" className="ng-button orders-form-footer__cancel" onClick={() => setIsCancelDialogOpen(true)} disabled={isSubmitting}><X size={18} /> {editing ? 'Descartar cambios' : 'Cancelar pedido'}</button>}
+                {standalone && creating && <button type="button" className="ng-button orders-form-footer__cancel" onClick={() => setIsCancelDialogOpen(true)} disabled={isSubmitting || !hasDraft}><X size={18} /> Cancelar pedido</button>}
+              </div>
+              <div className="orders-form-footer__end">
+                {!readOnly && <p className="orders-form-footer__summary">
+                  {editing ? `Pedido #${idPedido}` : selectedClient ? selectedClient.nombre_razon_social : 'Sin cliente'}
+                  {' · '}{new Intl.NumberFormat('es-PE').format(orderUnitTotal(materialGroups))} de {MAX_ORDER_UNITS} piezas
+                </p>}
+                {!readOnly && <button type="button" className="ng-button ng-button--primary" onClick={saveOrder} aria-describedby={[creating && !selectedClient && `${formId}-client-help`, bulkImportHasBlockingObservations && `${formId}-import-help`].filter(Boolean).join(' ') || undefined} disabled={!isValid() || isSubmitting || bulkImportHasBlockingObservations}>
+                  {isSubmitting ? <Loader2 size={18} className="ng-loading-icon" /> : <Save size={18} />}
+                  {isSubmitting ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar pedido'}
+                </button>}
+              </div>
+            </div>
+          </footer>
         </>}
       </PageCard>
 

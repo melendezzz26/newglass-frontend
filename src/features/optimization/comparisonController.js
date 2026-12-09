@@ -8,7 +8,7 @@ const freshVisual = () => ({ ...emptyVisual(), enabled: true });
 
 export function createComparisonController({ api, apiV2, source, storageKey, initialId, initialProfile, distributed = false, v2Only = false, onExpired, onLegacy }) {
   let state = { orders: [], selected: [], comparison: null, results: {}, visuals: {}, live: {}, cursor: 0,
-    busy: false, loading: true, error: '', success: '', history: false, connection: 'connecting', partial: false,
+    busy: false, loading: true, error: '', success: '', history: false, connection: 'connecting', realtime: false, partial: false,
     savedComparisons: [], historyNext: null, historyOpen: false, pendingRequest: false,
     progress: null, progressLoading: false, visualUnavailable: false,
     profile: initialProfile ?? (v2Only ? 'comparison-v2' : 'comparison-v1') };
@@ -289,13 +289,19 @@ export function createComparisonController({ api, apiV2, source, storageKey, ini
       lookup();
     }
   }
-  return {
+  const flow = {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     getSnapshot: () => state,
     mount() {
       active = true;
       unsubscribe = source.subscribe(e => {
         if (!active) return;
+        if (e.type === 'realtime') { set({ realtime: e.live }); return; }
+        if (e.type === 'comparison') {
+          // El servidor avisó que cambió una comparación: si es la abierta, se recarga.
+          if (state.comparison && e.id === state.comparison.comparison_id && !state.busy) flow.refresh();
+          return;
+        }
         if (e.type === 'orders') {
           const orders = e.orders.filter(order => !confirmedOrders.has(order.id_pedido));
           set({ orders, selected: distributed && state.pendingRequest ? state.selected : state.selected.filter(id => orders.some(o => o.id_pedido === id)), loading: false });
@@ -467,4 +473,5 @@ export function createComparisonController({ api, apiV2, source, storageKey, ini
       clearWork();
     },
   };
+  return flow;
 }

@@ -111,7 +111,9 @@ describe('inventoryApi HU-014', () => {
         const error = await endpoint.invoke(api).catch((caught) => caught)
 
         expect(error).toBeInstanceOf(api.InventoryApiError)
-        expect(error).toMatchObject({ name: 'InventoryApiError', status, message: `error ${status}` })
+        // Un 4xx muestra el texto del backend; un 5xx nunca muestra el detalle técnico.
+        const message = status >= 500 ? expect.stringContaining('error interno') : `error ${status}`
+        expect(error).toMatchObject({ name: 'InventoryApiError', status, message })
       })
     }
 

@@ -9,6 +9,10 @@ import { addImportedPieces, importQuantityError, MAX_ORDER_UNITS, orderUnitTotal
 import CustomPieceEditor from './CustomPieceEditor';
 import OrderClientSelector from './OrderClientSelector';
 import { validateConvexPolygon } from './convexityValidation';
+import { dimensionError } from '../../shared/numericLimits';
+import { getPlanchas } from '../inventory/inventoryApi';
+import { canViewInventory } from '../authentication';
+import { groupStockWarning, sheetFitWarning } from './sheetFit';
 import { createSegments, getDrawingSegmentLength } from './segmentGeometry';
 import { createOrder, getOrder, listOrderMaterials, updateOrder } from './ordersApi';
 import './NuevoPedido.css';
@@ -57,11 +61,16 @@ function positiveNumber(value) {
   return value !== '' && Number.isFinite(Number(value)) && Number(value) > 0;
 }
 
+// Medida válida para la base: positiva, como máximo 2 decimales y dentro de NUMERIC.
+function validDimension(value) {
+  return dimensionError(value) === null;
+}
+
 function groupComplete(group) {
   return !!group.tipo_vidrio_id && positiveNumber(group.espesor) && group.piezas.length > 0 && group.piezas.every(piece => {
     if (!Number.isInteger(Number(piece.cantidad)) || Number(piece.cantidad) <= 0 || Number(piece.cantidad) > MAX_ORDER_UNITS) return false;
-    if (piece.tipo_forma === 'RECTANGULO') return positiveNumber(piece.dimensiones.width_mm) && positiveNumber(piece.dimensiones.height_mm);
-    if (piece.tipo_forma === 'CIRCUNFERENCIA') return positiveNumber(piece.dimensiones.radius_mm);
+    if (piece.tipo_forma === 'RECTANGULO') return validDimension(piece.dimensiones.width_mm) && validDimension(piece.dimensiones.height_mm);
+    if (piece.tipo_forma === 'CIRCUNFERENCIA') return validDimension(piece.dimensiones.radius_mm);
     return validateConvexPolygon(piece.dimensiones.vertices).isValid;
   });
 }
@@ -207,6 +216,19 @@ export default function FormularioPedido({
     load();
     return () => controller.abort();
   }, [editing, idPedido, token, catalogAttempt]);
+
+  // Planchas para avisar si una pieza no cabe en ningún stock. Es opcional: sin permiso de
+  // inventario o si la consulta falla, el formulario funciona igual y no se muestra el aviso.
+  const [sheets, setSheets] = useState(null);
+  const mayReadSheets = Boolean(user && canViewInventory(user));
+  useEffect(() => {
+    if (!mayReadSheets) return undefined;
+    const controller = new AbortController();
+    getPlanchas({ signal: controller.signal, token })
+      .then((loaded) => { if (!controller.signal.aborted) setSheets(Array.isArray(loaded) ? loaded : null); })
+      .catch(() => { if (!controller.signal.aborted) setSheets(null); });
+    return () => controller.abort();
+  }, [mayReadSheets, token]);
 
   useEffect(() => {
     if (!piezaEnEdicion) return undefined;
@@ -358,6 +380,7 @@ export default function FormularioPedido({
        else if (field === 'width_mm' && !positiveNumber(value)) error = 'Ingresa un ancho mayor que 0.';
        else if (field === 'height_mm' && !positiveNumber(value)) error = 'Ingresa un alto mayor que 0.';
        else if (field === 'radius_mm' && !positiveNumber(value)) error = 'Ingresa un radio mayor que 0.';
+       else if (['width_mm', 'height_mm', 'radius_mm'].includes(field)) error = dimensionError(value) ?? '';
     }
 
     return {
@@ -535,6 +558,9 @@ export default function FormularioPedido({
                         )}
                       </div>
 
+                      {!readOnly && groupStockWarning(sheets, group.tipo_vidrio_id, group.espesor) && (
+                        <p className="orders-fit-warning" role="status">{groupStockWarning(sheets, group.tipo_vidrio_id, group.espesor)}</p>
+                      )}
                       <div className="orders-material-group__body">
                         <div className="orders-pieces-list">
                           {group.piezas.map((piece) => {
@@ -622,6 +648,9 @@ export default function FormularioPedido({
                                     {quantityField.error}
                                   </div>
                                 </div>
+                                {!readOnly && sheetFitWarning(piece, sheets, group.tipo_vidrio_id, group.espesor) && (
+                                  <p className="orders-fit-warning" role="status">{sheetFitWarning(piece, sheets, group.tipo_vidrio_id, group.espesor)}</p>
+                                )}
                               </div>
                             );
                           })}

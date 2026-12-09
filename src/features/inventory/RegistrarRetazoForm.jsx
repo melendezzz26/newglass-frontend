@@ -2,6 +2,7 @@ import { useCallback, useId, useRef, useState } from 'react';
 import { Layers3, LoaderCircle, Save } from 'lucide-react';
 import { ActionBar, PageCard, PageHeader } from '../../shared/components/PageLayout';
 import { FeedbackMessage, FieldError } from '../../shared/components/feedback';
+import { dimensionError } from '../../shared/numericLimits';
 import CustomPieceEditor from '../orders/CustomPieceEditor';
 import { fitVerticesToPreview } from '../orders/geometryScaling';
 import { createSegments } from '../orders/segmentGeometry';
@@ -158,16 +159,16 @@ export default function RegistrarRetazoForm({
   if (!values.forma) errors.forma = 'Selecciona un tipo de forma.';
 
   if (values.forma === 'RECTANGULO') {
-    if (!values.width_mm.toString().trim()) errors.width_mm = 'Completa el ancho.';
-    else if (positiveNumber(values.width_mm) === null) errors.width_mm = 'Ingresa un número mayor que cero.';
+    const anchoError = dimensionError(values.width_mm, 'el ancho');
+    if (anchoError) errors.width_mm = anchoError;
 
-    if (!values.height_mm.toString().trim()) errors.height_mm = 'Completa el alto.';
-    else if (positiveNumber(values.height_mm) === null) errors.height_mm = 'Ingresa un número mayor que cero.';
+    const altoError = dimensionError(values.height_mm, 'el alto');
+    if (altoError) errors.height_mm = altoError;
   }
 
   if (values.forma === 'CIRCUNFERENCIA') {
-    if (!values.radius_mm.toString().trim()) errors.radius_mm = 'Completa el radio.';
-    else if (positiveNumber(values.radius_mm) === null) errors.radius_mm = 'Ingresa un número mayor que cero.';
+    const radioError = dimensionError(values.radius_mm, 'el radio');
+    if (radioError) errors.radius_mm = radioError;
   }
 
   if (values.forma === 'POLIGONO_CONVEXO') {

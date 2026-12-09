@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { Layers3, LoaderCircle, Save } from 'lucide-react';
 import { ActionBar, PageCard, PageHeader } from '../../shared/components/PageLayout';
 import { FeedbackMessage, FieldError } from '../../shared/components/feedback';
+import { dimensionError, integerQuantityError } from '../../shared/numericLimits';
 import './RegistrarPlanchaForm.css';
 
 function positiveNumber(value) {
@@ -84,18 +85,13 @@ export default function RegistrarPlanchaForm({
     errors.espesor_mm = 'El espesor no es compatible con el tipo seleccionado.';
   }
 
-  for (const [field, label] of [['ancho_mm', 'el ancho'], ['alto_mm', 'el alto'], ['cantidad', 'la cantidad']]) {
-    if (!values[field].trim()) errors[field] = `Completa ${label}.`;
-    else if (field === 'cantidad' && isEdit) {
-      const quantity = Number(values[field]);
-      if (!Number.isSafeInteger(quantity) || quantity < 0) {
-        errors[field] = 'Ingresa una cantidad entera mayor o igual que cero.';
-      }
-    } else if (positiveNumber(values[field]) === null) errors[field] = 'Ingresa un número mayor que cero.';
+  // Límites técnicos de la base (NUMERIC(10, 2) e INTEGER): ver shared/numericLimits.
+  for (const [field, label] of [['ancho_mm', 'el ancho'], ['alto_mm', 'el alto']]) {
+    const error = dimensionError(values[field], label);
+    if (error) errors[field] = error;
   }
-  if (!errors.cantidad && !Number.isSafeInteger(payload.cantidad)) {
-    errors.cantidad = 'Ingresa una cantidad entera mayor que cero.';
-  }
+  const quantityError = integerQuantityError(values.cantidad, { min: isEdit ? 0 : 1 });
+  if (quantityError) errors.cantidad = quantityError;
 
   function change(field, value) {
     setValues((previous) => ({

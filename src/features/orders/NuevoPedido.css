@@ -231,3 +231,13 @@
   .orders-group-toggle > span:first-child { flex-basis: 65%; }
   .orders-material-group__fields, .orders-material-group__fields .orders-field { width: 100% !important; }
 }
+
+/* Aviso no bloqueante: la pieza no cabe en ninguna plancha con stock. */
+.orders-fit-warning {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-left: 4px solid #b45309;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 14px;
+}

@@ -60,8 +60,10 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
 
   const register = async (event) => {
     event.preventDefault();
-    if (busy || disabled || !draft.nombre_razon_social.trim()) return;
+    if (busy || disabled) return;
     const errors = {};
+    // Antes el formulario no hacía nada si faltaba el nombre; ahora lo explica junto al campo.
+    if (!draft.nombre_razon_social.trim()) errors.nombre_razon_social = 'Ingresa el nombre o la razón social.';
     if (!draft.tipo_documento) errors.tipo_documento = 'Selecciona DNI o RUC.';
     if (draft.tipo_documento && !(draft.tipo_documento === 'DNI' ? /^[0-9]{8}$/ : /^[0-9]{11}$/).test(draft.numero_documento.trim())) {
       errors.numero_documento = `El ${draft.tipo_documento} debe contener exactamente ${draft.tipo_documento === 'DNI' ? 8 : 11} dígitos.`;
@@ -101,7 +103,7 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
           }}>Cambiar cliente</button>
         </div>
       ) : creating ? (
-        <form onSubmit={register} aria-label="Registrar nuevo cliente">
+        <form onSubmit={register} aria-label="Registrar nuevo cliente" noValidate>
           <h3>Registrar nuevo cliente</h3>
           <div className="ng-field-grid">
             {Object.entries({ nombre_razon_social: 'Nombre o razón social', tipo_documento: 'Tipo de documento',
@@ -128,7 +130,7 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
             <button type="button" className="ng-button" disabled={disabled || busy} onClick={() => {
               setCreating(false); setError(''); requestAnimationFrame(() => searchInput.current?.focus());
             }}>Volver a buscar</button>
-            <button className="ng-button ng-button--primary" disabled={disabled || busy || !draft.nombre_razon_social.trim()} aria-busy={busy}>
+            <button className="ng-button ng-button--primary" disabled={disabled || busy} aria-busy={busy}>
               {busy ? 'Registrando cliente…' : 'Registrar y seleccionar'}
             </button>
           </div>

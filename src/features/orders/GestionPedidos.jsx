@@ -329,6 +329,7 @@ export default function GestionPedidos({ token, user, toolbar, onSessionExpired 
             <div className="orders-modal__content">
               <FormularioPedido
                 token={token}
+                user={user}
                 idPedido={orderModal.orderId}
                 mode={orderModal.mode}
                 onCerrar={closeOrderModal}

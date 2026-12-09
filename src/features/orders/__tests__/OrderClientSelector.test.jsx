@@ -82,7 +82,10 @@ test('registra con campos opcionales y selecciona automáticamente; doble envío
   render(<Harness />);
   fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
   expect(screen.getByLabelText('Nombre o razón social')).toHaveFocus();
-  expect(screen.getByRole('button', { name: 'Registrar y seleccionar' })).toBeDisabled();
+  // Sin nombre, el botón explica qué falta en lugar de quedar deshabilitado sin aviso.
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
+  expect(screen.getByText('Ingresa el nombre o la razón social.')).toBeVisible();
+  expect(fetch).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: ' Vidrios Norte ' } });
   fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
   fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });

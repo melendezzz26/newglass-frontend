@@ -104,6 +104,7 @@ tenían reintento.
 | Medidas de retazo y de pieza (ancho, alto, radio) | área `NUMERIC(18, 2)` | Igual que las planchas |
 | Cantidad de planchas | `INTEGER` | Entero, ≥ 1 al registrar y ≥ 0 al editar, ≤ 2.147.483.647 |
 | Cantidad por pieza de pedido | regla de dominio | Sin cambios: de 1 a 500 (`MAX_ORDER_UNITS`) |
+| Ancho, alto, diámetro o caja del polígono de una pieza de pedido | límite del optimizador (backend, rama `claude/project-thread-o2c86w`) | ≤ 4000 mm, con el mismo mensaje del backend: «Cada medida de la pieza debe ser como máximo 4000 mm (ancho, alto o diámetro).» Lo añadió el backend porque el optimizador no puede cortar piezas más grandes; queda pendiente que el usuario lo confirme. |
 
 **Por qué:** el backend acepta cualquier `Decimal > 0` y cualquier entero positivo, pero la
 base no puede guardar valores mayores ni más decimales que su columna. Antes, un valor como
@@ -203,7 +204,7 @@ escribir «fdf20ab6» en el documento quedó «206».
 | Suite | Antes | Después |
 |---|---|---|
 | Unitarias (`node --test`) | 222 / 222 | 222 / 222 |
-| Componentes (Vitest) | 677 / 677 | 749 / 749 |
+| Componentes (Vitest) | 677 / 677 | 750 / 750 |
 | `eslint .` | Sin errores | Sin errores |
 | `vite build` | Correcto | Correcto |
 

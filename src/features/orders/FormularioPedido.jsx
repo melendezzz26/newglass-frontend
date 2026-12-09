@@ -12,7 +12,17 @@ import { validateConvexPolygon } from './convexityValidation';
 import { dimensionError } from '../../shared/numericLimits';
 import { getPlanchas } from '../inventory/inventoryApi';
 import { canViewInventory } from '../authentication';
-import { groupStockWarning, sheetFitWarning } from './sheetFit';
+import { groupStockWarning, pieceBounds, sheetFitWarning } from './sheetFit';
+
+// Límite real del optimizador, el mismo que valida el backend: una pieza más grande se
+// guardaría pero nunca se podría cortar.
+const MAX_PIECE_MM = 4000;
+const PIECE_LIMIT_MESSAGE = `Cada medida de la pieza debe ser como máximo ${MAX_PIECE_MM} mm (ancho, alto o diámetro).`;
+
+function pieceTooLarge(piece) {
+  const bounds = pieceBounds(piece);
+  return Boolean(bounds) && (bounds.width > MAX_PIECE_MM + 1e-9 || bounds.height > MAX_PIECE_MM + 1e-9);
+}
 import { createSegments, getDrawingSegmentLength } from './segmentGeometry';
 import { createOrder, getOrder, listOrderMaterials, updateOrder } from './ordersApi';
 import './NuevoPedido.css';
@@ -69,6 +79,7 @@ function validDimension(value) {
 function groupComplete(group) {
   return !!group.tipo_vidrio_id && positiveNumber(group.espesor) && group.piezas.length > 0 && group.piezas.every(piece => {
     if (!Number.isInteger(Number(piece.cantidad)) || Number(piece.cantidad) <= 0 || Number(piece.cantidad) > MAX_ORDER_UNITS) return false;
+    if (pieceTooLarge(piece)) return false;
     if (piece.tipo_forma === 'RECTANGULO') return validDimension(piece.dimensiones.width_mm) && validDimension(piece.dimensiones.height_mm);
     if (piece.tipo_forma === 'CIRCUNFERENCIA') return validDimension(piece.dimensiones.radius_mm);
     return validateConvexPolygon(piece.dimensiones.vertices).isValid;
@@ -393,6 +404,8 @@ export default function FormularioPedido({
        else if (field === 'height_mm' && !positiveNumber(value)) error = 'Ingresa un alto mayor que 0.';
        else if (field === 'radius_mm' && !positiveNumber(value)) error = 'Ingresa un radio mayor que 0.';
        else if (['width_mm', 'height_mm', 'radius_mm'].includes(field)) error = dimensionError(value) ?? '';
+       if (!error && (field === 'width_mm' || field === 'height_mm') && Number(value) > MAX_PIECE_MM) error = PIECE_LIMIT_MESSAGE;
+       if (!error && field === 'radius_mm' && Number(value) * 2 > MAX_PIECE_MM) error = PIECE_LIMIT_MESSAGE;
     }
 
     return {
@@ -661,6 +674,9 @@ export default function FormularioPedido({
                                     {quantityField.error}
                                   </div>
                                 </div>
+                                {!readOnly && piece.tipo_forma === 'POLIGONO_CONVEXO' && pieceTooLarge(piece) && (
+                                  <FieldError>{PIECE_LIMIT_MESSAGE}</FieldError>
+                                )}
                                 {!readOnly && sheetFitWarning(piece, sheets, group.tipo_vidrio_id, group.espesor) && (
                                   <p className="orders-fit-warning" role="status">{sheetFitWarning(piece, sheets, group.tipo_vidrio_id, group.espesor)}</p>
                                 )}

@@ -52,3 +52,22 @@ describe('Observaciones docentes en el formulario de pedido', () => {
     expect(footer).toHaveTextContent('Cliente prueba · 1 de 500 piezas');
   });
 });
+
+describe('Límite del optimizador por pieza (4000 mm, igual que el backend)', () => {
+  beforeEach(() => { vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(catalog))); });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('bloquea un ancho mayor que 4000 mm con el mensaje del backend', async () => {
+    render(<FormularioPedido token="t" standalone />);
+    await screen.findByText('Falta seleccionar cliente');
+    await selectClientAndGlass();
+    const width = screen.getByLabelText('Ancho (mm)');
+    fireEvent.change(width, { target: { value: '4000.5' } });
+    fireEvent.blur(width);
+    expect(screen.getByText('Cada medida de la pieza debe ser como máximo 4000 mm (ancho, alto o diámetro).')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Guardar pedido/ })).toBeDisabled();
+    fireEvent.change(width, { target: { value: '4000' } });
+    expect(screen.queryByText(/como máximo 4000 mm/)).toBeNull();
+    expect(screen.getByRole('button', { name: /Guardar pedido/ })).toBeEnabled();
+  });
+});

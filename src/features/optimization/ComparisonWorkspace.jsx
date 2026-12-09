@@ -4,6 +4,7 @@ import { canExecuteOptimization, hasPermission } from '../authentication';
 import { PageCard } from '../../shared/components/PageLayout';
 import { ConfirmDialog, FeedbackMessage, LoadingState } from '../../shared/components/feedback';
 import { createPendingOrdersSource } from './pendingOrdersSource';
+import { createServerEventsChannel } from '../../shared/serverEvents';
 import { createComparisonApi, METHODS, METHOD_NAMES } from './comparisonApi';
 import { createComparisonV2Api } from './comparisonApiV2';
 import { CATALOG_V2 } from './comparisonV2Contract';
@@ -260,7 +261,7 @@ export function ComparisonWorkspace({ token, user, initialRunId, initialProfile,
   const execute = canExecuteOptimization(user), canConfirm = hasPermission(user, 'optimization.confirm');
   const api = useMemo(() => comparisonAdapter ?? createComparisonApi({ token }), [comparisonAdapter, token]);
   const apiV2 = useMemo(() => comparisonV2Adapter ?? createComparisonV2Api({ token }), [comparisonV2Adapter, token]);
-  const source = useMemo(() => suppliedSource ?? (execute ? createPendingOrdersSource({ token }) : readOnlySource()), [suppliedSource, execute, token]);
+  const source = useMemo(() => suppliedSource ?? (execute ? createPendingOrdersSource({ token, events: createServerEventsChannel({ token }) }) : readOnlySource()), [suppliedSource, execute, token]);
   const storageKey = ownerStorageKey(user, 'comparison');
   const flow = useMemo(() => createComparisonController({ api, apiV2, source, storageKey, initialId: initialRunId,
     initialProfile, distributed, v2Only, onExpired: onSessionExpired, onLegacy }), [api, apiV2, source, storageKey, initialRunId, initialProfile, distributed, v2Only, onSessionExpired, onLegacy]);
@@ -317,7 +318,9 @@ function ComparisonView({ state, flow, api, apiV2, execute, canConfirm, onSessio
         <span>Pedidos: {current.order_ids.map(orderId => `#${orderId}`).join(', ')}</span>
         <span>{current.confirmed ? 'Confirmado · solo consulta' : current.released ? 'Pedidos liberados' : cancellation === 'CANCELLED' ? 'Cancelación confirmada · solo consulta' : cancellation === 'REQUESTED' ? 'Cancelando optimización' : status ?? (current.terminal ? 'Resultados guardados' : 'Comparación en curso')}</span>
         <span>Vista: {activeTab === 'comparison' ? 'Comparación' : activeTab}</span>
-        <button type="button" className="ng-button" disabled={state.busy} onClick={flow.refresh}>Actualizar resultado</button>
+        {/* Observación docente: con notificaciones del servidor no hace falta actualizar a mano.
+            El botón solo aparece si el canal en tiempo real no está disponible. */}
+        {!state.realtime && <button type="button" className="ng-button" disabled={state.busy} onClick={flow.refresh}>Actualizar resultado</button>}
         {canCancel && <button type="button" className="ng-button ng-button--danger"
           disabled={state.busy} onClick={() => setCancelDialog(true)}>Cancelar optimización</button>}
         {activeTab !== 'comparison' && state.results[current.executions.find(execution => execution.method === activeTab)?.execution_id]?.result &&
@@ -347,7 +350,8 @@ function ComparisonView({ state, flow, api, apiV2, execute, canConfirm, onSessio
       <label>Métodos<select className="ng-control" value={admissionProfile} disabled={v2Only || state.pendingRequest || !!current && !current.released && !current.confirmed}
         onChange={e => flow.setProfile(e.target.value)}>{!v2Only && <option value="comparison-v1">Tres métodos (histórico)</option>}<option value="comparison-v2">Seis métodos</option></select></label>
       <button className="ng-button" disabled={state.busy} onClick={() => flow.history()}>Ver comparaciones anteriores</button>
-      {!current && <button className="ng-button" disabled={state.busy} onClick={flow.refresh}>Actualizar resultado</button>}
+      {!current && !state.realtime && <button className="ng-button" disabled={state.busy} onClick={flow.refresh}>Actualizar resultado</button>}
+      {state.realtime && <span className="comparison-realtime" role="status"><span aria-hidden="true">●</span> Actualización en tiempo real</span>}
     </div>
     {showRequestHint && <p role="status">La solicitud se conserva para reintentar o actualizar sin crear otra comparación.</p>}
     {state.historyOpen && <section className="comparison-history" aria-label="Comparaciones anteriores">

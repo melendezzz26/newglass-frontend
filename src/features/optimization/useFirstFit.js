@@ -18,10 +18,12 @@ export function useFirstFit({ source, adapter, onSessionExpired, result, durable
   useEffect(() => {
     const invalidate = () => { lifecycle.current++; };
     const unsubscribe = source.subscribe(event => {
+      // La fuente también publica avisos del canal en vivo ('realtime', 'comparison') que esta
+      // vista no usa: solo 'orders' y 'error' cambian su estado.
       if (event.type === 'orders') dispatch({ type: 'orders_received', orders: event.orders });
-      else {
-        if (event.error.status === 401) onSessionExpired?.();
-        dispatch({ type: 'orders_failed', message: event.error.message });
+      else if (event.type === 'error') {
+        if (event.error?.status === 401) onSessionExpired?.();
+        dispatch({ type: 'orders_failed', message: event.error?.message });
       }
     });
     source.load();

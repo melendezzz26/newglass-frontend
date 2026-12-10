@@ -53,3 +53,23 @@ test('resultados parciales, liberados o en curso conservan radios deshabilitados
   expect(eligibilityReason(released, partial, true)).toBe('Trabajo liberado (solo consulta)');
   expect(eligibilityReason({ ...comparison, terminal: false }, partial, true)).toBe('En cálculo: espera el cierre');
 });
+
+test('tabla compacta indica motores con la misma disposición, tiempo y giros', () => {
+  const comparison = structuredClone(fixture.completed);
+  const results = Object.fromEntries(Object.entries(fixture.results).map(([key, value]) => [key, structuredClone(value)]));
+  comparison.executions.forEach((execution, index) => {
+    if (!execution.diagnostic || !execution.metrics) return;
+    execution.diagnostic.statistics = { ...execution.diagnostic.statistics,
+      layout_signature: ['FF', 'WF'].includes(execution.method) ? 7 : 100 + index, layout_rotated_units: index };
+  });
+  render(<CompactComparisonTable comparison={comparison} results={results} execute busy={false} pendingChoice={null}
+    selectedId={null} onChoose={vi.fn()} onInspect={vi.fn()} id="compare" />);
+  const table = screen.getByRole('table', { name: 'Métricas de 6 motores' });
+  const withResult = comparison.executions.filter(e => e.diagnostic && e.metrics);
+  if (withResult.some(e => e.method === 'FF') && withResult.some(e => e.method === 'WF')) {
+    expect(within(table).getByRole('row', { name: /^FF/ })).toHaveTextContent('Misma disposición que WF');
+    expect(within(table).getByRole('row', { name: /^WF/ })).toHaveTextContent('Misma disposición que FF');
+    expect(screen.getByRole('status')).toHaveTextContent('disposiciones de corte distintas');
+  }
+  expect(table).toHaveTextContent('Piezas giradas');
+});

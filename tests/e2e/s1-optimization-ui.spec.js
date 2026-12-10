@@ -151,7 +151,12 @@ test('E2E7 409 real: stock cambiado, feedback y ninguna confirmación parcial', 
   save(info, 'conflict-stock-after.json', await stock(page, data));
   save(info, 'orders-after.json', { order_ids: data.orders, states: await orderStates(page, data) });
   const movements = await page.request.get(`${api}/api/inventory/planchas/${data.sheets[0]}/movimientos`, { headers: data.headers });
-  expect(movements.status()).toBe(200); expect(await movements.json()).toEqual([]);
+  expect(movements.status()).toBe(200);
+  // El backend registra el ajuste manual de cantidad (AJUSTE_CANTIDAD) hecho arriba para forzar el
+  // 409; lo que no debe existir es ningún consumo de la optimización rechazada.
+  const recorded = await movements.json();
+  expect(recorded.map(m => m.tipo_evento)).toEqual(['AJUSTE_CANTIDAD']);
+  expect(recorded.filter(m => m.id_optimizacion !== null || m.tipo_evento === 'CONSUMO_OPTIMIZACION')).toEqual([]);
   save(info, 'movements.json', await movements.json());
   await capture(page, info, '409');
 });

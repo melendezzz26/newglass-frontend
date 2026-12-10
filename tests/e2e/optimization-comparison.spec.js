@@ -6,6 +6,14 @@ import { fileURLToPath } from 'node:url';
 import { api, setup, login, loginApi, open, run, stock, capture, save } from './optimizationRealSupport.js';
 import { parseComparisonV2, parseExecutionV2, parseComparisonEventV2 } from '../../src/features/optimization/comparisonV2Contract.js';
 
+// Con el canal en vivo (SSE) la vista sigue la comparación sola y no muestra el botón
+// «Actualizar resultado»; sin canal, el botón sigue siendo la forma de recargar.
+async function refreshResult(page) {
+  const button = page.getByRole('button', { name: 'Actualizar resultado', exact: true });
+  if (await button.isVisible()) await button.click();
+  else await expect(page.getByRole('status').filter({ hasText: 'Actualización en tiempo real' }).first()).toBeVisible();
+}
+
 test('HU-MAT-001: dos fuentes reales y sobrantes confirmados conservan su origen', async ({ page }, info) => {
   test.setTimeout(120_000);
   const data = await setup(page, 'remnant', { createOrders: false });
@@ -35,7 +43,7 @@ test('HU-MAT-001: dos fuentes reales y sobrantes confirmados conservan su origen
   expect(sheet.material_id).toBe(data.sheets[0]);
   expect(remnant.material_id).toBe(data.remnants[0]); expect(remnant.codigo).toBeTruthy();
   expect(payload.result.residual_regions.length).toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Actualizar resultado', exact: true }).click();
+  await refreshResult(page);
   await page.getByRole('tab', { name: /^FF(?:\s|$)/ }).click();
   let panel = page.getByRole('tabpanel').filter({ visible: true });
   await expect(panel.getByText(/La simulación no descuenta existencias/)).toBeVisible();
@@ -95,7 +103,7 @@ for (const scenario of ['single', 'remnant']) {
       return current.terminal;
     }, { timeout: 90_000 }).toBe(true);
     const labels = ['FF', 'BF', 'WF', 'HF', 'BRF', 'BS-2'];
-    await page.getByRole('button', { name: 'Actualizar resultado', exact: true }).click();
+    await refreshResult(page);
     for (const [index, execution] of current.executions.entries()) {
       const response = await page.request.get(`${endpoint}/executions/${execution.execution_id}`, { headers: data.headers });
       const { result } = parseExecutionV2(await response.json(), current, execution);
@@ -137,7 +145,7 @@ test('S2: ocho fuentes se revisan en el dialogo sin desbordamiento ni consumo du
   expect(saved.result.materials_used).toHaveLength(8);
   expect(saved.result.materials_used.every(s => s.material_id === data.sheets[0])).toBe(true);
   expect(new Set(saved.result.materials_used.map(s => s.stock_unit_index)).size).toBe(8);
-  await page.getByRole('button', { name: 'Actualizar resultado' }).click();
+  await refreshResult(page);
   // EN-UX-002: fuente física distinta debe limpiar selección en un trabajo real de 8 planchas, sin afectar inventario.
   const wfTab = page.getByRole('tab', { name: /^WF/ });
   await wfTab.click();

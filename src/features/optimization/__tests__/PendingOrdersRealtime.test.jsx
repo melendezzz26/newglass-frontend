@@ -58,3 +58,22 @@ test('sin canal se conserva el sondeo original', async () => {
   expect(schedule).toHaveBeenLastCalledWith(expect.any(Function), 15000);
   source.dispose();
 });
+
+test('la vista First Fit ignora los avisos del canal en vivo sin romperse', async () => {
+  const { renderHook, act } = await import('@testing-library/react');
+  const { useFirstFit } = await import('../useFirstFit');
+  let emit = null;
+  const source = {
+    subscribe(fn) { emit = fn; return () => { emit = null; }; },
+    load: vi.fn(), dispose: vi.fn(), refresh: vi.fn(),
+  };
+  const onSessionExpired = vi.fn();
+  const { result } = renderHook(() => useFirstFit({ source, adapter: {}, onSessionExpired }));
+  act(() => {
+    emit({ type: 'realtime', live: true });
+    emit({ type: 'comparison', id: 3, estado: 'COMPLETADA' });
+    emit({ type: 'orders', orders: [{ id_pedido: 5, estado: 'PENDIENTE', piezas: [] }] });
+  });
+  expect(result.current.state.orders.map(o => o.id_pedido)).toEqual([5]);
+  expect(onSessionExpired).not.toHaveBeenCalled();
+});

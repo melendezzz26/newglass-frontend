@@ -1,6 +1,7 @@
 import { CATALOG_V2 } from './comparisonV2Contract';
 
 import { areaForOperator, percentageForOperator, eligibilityReason } from './comparisonResultModel';
+import { distinctLayouts, layoutEquivalences, rotatedUnits, secondsForOperator } from './layoutEquivalenceModel';
 
 const metricExact = value => value === null || value === undefined ? null : String(value);
 const methodName = method => CATALOG_V2.find(item => item.code === method)?.name ?? method;
@@ -16,7 +17,14 @@ function statusLabel(execution) {
 }
 
 export function CompactComparisonTable({ comparison, results, execute, busy, pendingChoice, selectedId, onChoose, onInspect, id }) {
+  const equivalences = layoutEquivalences(comparison.executions);
+  const distinct = distinctLayouts(comparison.executions);
+  const withLayout = comparison.executions.filter(e => Number.isInteger(e.diagnostic?.statistics?.layout_signature) && e.metrics).length;
   return <section className="comparison-decision" aria-label="Resumen para comparar motores">
+    {withLayout > 1 && <p className="comparison-distinct-summary" role="status">
+      {distinct === withLayout ? `Los ${withLayout} motores produjeron disposiciones de corte distintas.`
+        : `${withLayout} motores produjeron ${distinct} disposiciones de corte distintas; los que coinciden se indican en la tabla.`}
+    </p>}
     <div className="comparison-table-scroll" role="region" aria-label="Resumen comparativo desplazable" tabIndex={0}>
       <table className="comparison-decision-table">
         <caption>Métricas de {comparison.executions.length} motores</caption>
@@ -33,7 +41,13 @@ export function CompactComparisonTable({ comparison, results, execute, busy, pen
           const exactArea = metrics?.merma_mm2;
           const exactRecovered = metrics?.retazo_recuperable_mm2;
           return <tr key={execution.execution_id} className={selectedId === execution.execution_id ? 'is-selected' : undefined}>
-            <th scope="row"><strong>{execution.method}</strong><small>{methodName(execution.method)}</small></th>
+            <th scope="row"><strong>{execution.method}</strong><small>{methodName(execution.method)}</small>
+              {!isRunning && execution.computation_time_ms !== null && execution.computation_time_ms !== undefined
+                && <small>Tiempo {secondsForOperator(execution.computation_time_ms)}</small>}
+              {rotatedUnits(execution) !== null && <small>Piezas giradas: {rotatedUnits(execution)}</small>}
+              {equivalences[execution.method]?.length > 0
+                && <small className="comparison-same-layout">Misma disposición que {equivalences[execution.method].join(', ')}</small>}
+            </th>
             <td data-label="Estado / Cobertura"><strong>{statusLabel(execution)}</strong>
               {isRunning ? <small>Avance provisional; cobertura definitiva pendiente.</small>
                 : <small>{execution.outcome === 'FAILED' ? '—' : `${execution.placed_units} / ${execution.total_units} piezas · ${percentageForOperator(execution.total_units ? execution.placed_units * 100 / execution.total_units : null)}`}</small>}

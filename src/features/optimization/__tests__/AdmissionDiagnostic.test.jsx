@@ -36,3 +36,18 @@ test.each([createComparisonApi, createComparisonV2Api])('uses the maintenance no
     admissionDiagnostic: null,
   });
 });
+
+test.each([createComparisonApi, createComparisonV2Api])('explica que no hay worker sin renderizar datos arbitrarios', async create => {
+  const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: {
+    code: 'WORKER_UNAVAILABLE', message: 'No hay un servidor de cálculo activo; inténtalo en unos minutos',
+    request_accepted: false, debug: 'do-not-show',
+  } }), { status: 503 }));
+  await expect(create({ fetchImpl }).start([1], 'test-key-0001')).rejects.toMatchObject({
+    status: 503, code: 'WORKER_UNAVAILABLE', requestAccepted: false,
+    admissionDiagnostic: { code: 'WORKER_UNAVAILABLE',
+      message: 'No hay un servidor de cálculo activo; inténtalo en unos minutos' },
+  });
+  try { await create({ fetchImpl }).start([1], 'test-key-0001'); } catch (error) {
+    expect(JSON.stringify(error.admissionDiagnostic)).not.toContain('do-not-show');
+  }
+});

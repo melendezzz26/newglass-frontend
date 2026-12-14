@@ -337,9 +337,13 @@ function ComparisonView({ state, flow, api, apiV2, execute, canConfirm, onSessio
     {import.meta.env.MODE === 'staging' && state.error && state.admissionDiagnostic && <section aria-label="Diagnóstico técnico de admisión">
       <h3>Diagnóstico técnico</h3>
       <p>Código: {state.admissionDiagnostic.code}</p>
-      <p>Límite: {state.admissionDiagnostic.name}</p>
-      <p>Activos: {state.admissionDiagnostic.actual}</p>
-      <p>Máximo: {state.admissionDiagnostic.maximum}</p>
+      {state.admissionDiagnostic.code === 'WORKER_UNAVAILABLE'
+        ? <p>{state.admissionDiagnostic.message}</p>
+        : <>
+          <p>Límite: {state.admissionDiagnostic.name}</p>
+          <p>Activos: {state.admissionDiagnostic.actual}</p>
+          <p>Máximo: {state.admissionDiagnostic.maximum}</p>
+        </>}
     </section>}
     {state.visualUnavailable && <p role="status">El detalle visual temporal no está disponible. Los resultados guardados se conservan.</p>}
     {state.success && <FeedbackMessage variant="success">{state.success}</FeedbackMessage>}

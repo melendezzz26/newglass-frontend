@@ -27,6 +27,8 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  // Auditoría: con un documento repetido, ofrecer buscar ese cliente en vez de dejar al usuario sin salida.
+  const [duplicateDocument, setDuplicateDocument] = useState('');
   const controller = useRef(null);
   const searchInput = useRef(null);
   const selected = useRef(null);
@@ -46,13 +48,7 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
     setNotice(message);
   };
 
-  const search = async (event) => {
-    event.preventDefault();
-    if (busy || disabled || !query.trim()) return;
-    if (mode === 'document' && !/^(?:[0-9]{8}|[0-9]{11})$/.test(query.trim())) {
-      setFieldErrors({ search: 'Ingresa un DNI de 8 dígitos o un RUC de 11 dígitos.' });
-      return;
-    }
+  const runSearch = async (text, searchMode) => {
     setFieldErrors({});
     controller.current?.abort();
     controller.current = new AbortController();
@@ -61,10 +57,30 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
     setError('');
     setNotice('');
     try {
-      setResults(await searchClients(query, mode, { token, signal: controller.current.signal }));
+      setResults(await searchClients(text, searchMode, { token, signal: controller.current.signal }));
     } catch (failure) {
       if (failure.name !== 'AbortError') setError(failure.message);
     } finally { setBusy(false); }
+  };
+
+  const searchDuplicate = () => {
+    const documentNumber = duplicateDocument;
+    setDuplicateDocument('');
+    setCreating(false);
+    setDraft(emptyDraft);
+    setMode('document');
+    setQuery(documentNumber);
+    runSearch(documentNumber, 'document');
+  };
+
+  const search = async (event) => {
+    event.preventDefault();
+    if (busy || disabled || !query.trim()) return;
+    if (mode === 'document' && !/^(?:[0-9]{8}|[0-9]{11})$/.test(query.trim())) {
+      setFieldErrors({ search: 'Ingresa un DNI de 8 dígitos o un RUC de 11 dígitos.' });
+      return;
+    }
+    await runSearch(query, mode);
   };
 
   const register = async (event) => {
@@ -89,7 +105,10 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
       choose(client, 'Cliente registrado y seleccionado para este pedido.');
       setDraft(emptyDraft);
     } catch (failure) {
-      if (failure.name !== 'AbortError') setError(failure.message);
+      if (failure.name !== 'AbortError') {
+        setError(failure.message);
+        if (failure.status === 409) setDuplicateDocument(draft.numero_documento.trim());
+      }
     } finally { setBusy(false); }
   };
 
@@ -98,6 +117,11 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
       <h2 id="order-client-title">Cliente</h2>
       <p className="orders-section__description" id="order-client-help">Buscar por nombre, DNI o RUC. Selecciona un cliente o registra uno nuevo para guardar el pedido.</p>
       {error && <FeedbackMessage variant="error" title="No se pudo completar la operación de clientes">{error}</FeedbackMessage>}
+      {error && creating && duplicateDocument && (
+        <button type="button" className="ng-button" onClick={searchDuplicate} disabled={busy}>
+          Buscar el cliente con el documento {duplicateDocument}
+        </button>
+      )}
       {notice && <FeedbackMessage variant="success">{notice}</FeedbackMessage>}
       {value ? (
         <div className="order-client__selected" ref={selected} tabIndex={-1} aria-label="Cliente seleccionado">
@@ -136,6 +160,7 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
                     const numeric = key === 'telefono' || key === 'numero_documento';
                     const next = numeric ? onlyDigits(typed) : typed;
                     setDraft({ ...draft, [key]: next });
+                    if (error) { setError(''); setDuplicateDocument(''); }
                     setFieldErrors({ ...fieldErrors, [key]: numeric && next !== typed ? DIGITS_ONLY_MESSAGE[key] : '' });
                   }} />}
                 {fieldErrors[key] && <p id={`client-${key}-error`} role="alert">{fieldErrors[key]}</p>}

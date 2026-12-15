@@ -238,7 +238,7 @@ describe('GestionPedidos — acciones y modal', () => {
     await loadedOrders();
     await userEventInstance.click(screen.getByRole('button', { name: 'Cancelar pedido 27' }));
     const dialog = screen.getByRole('alertdialog', { name: '¿Cancelar el pedido #27?' });
-    await userEventInstance.click(within(dialog).getByRole('button', { name: 'Cancelar', exact: true }));
+    await userEventInstance.click(within(dialog).getByRole('button', { name: 'No, mantener pedido' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(cancelOrder).not.toHaveBeenCalled();
   });

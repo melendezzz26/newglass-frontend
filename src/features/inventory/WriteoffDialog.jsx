@@ -106,8 +106,15 @@ export function WriteoffDialog({
               <label htmlFor={`${fieldId}-quantity`}>Cantidad a dar de baja</label>
               <input id={`${fieldId}-quantity`} className="ng-control" type="number"
                 min="1" max={resource.cantidad} step="1" required value={quantity}
+                aria-invalid={remaining < 0 || undefined}
+                aria-describedby={remaining < 0 ? `${fieldId}-quantity-error` : undefined}
                 disabled={isSubmitting} onChange={(event) => setQuantity(event.target.value)} />
-              <p aria-live="polite">Cantidad restante: {Number.isFinite(remaining) ? remaining : '—'}</p>
+              {/* Auditoría: antes mostraba «Cantidad restante: -1» sin explicar el problema. */}
+              {remaining < 0 ? (
+                <p className="inventory-dialog__field-error" id={`${fieldId}-quantity-error`} role="alert">
+                  Solo hay {resource.cantidad} {resource.cantidad === 1 ? 'unidad disponible' : 'unidades disponibles'}.
+                </p>
+              ) : <p aria-live="polite">Cantidad restante: {Number.isFinite(remaining) ? remaining : '—'}</p>}
             </div>
           )}
           <div className="ng-field">

@@ -44,7 +44,7 @@ describe('FormularioPedido — feedback compartido (TA-034)', () => {
     await addRectangle();
     fireEvent.click(screen.getByRole('button', { name: /^Cancelar pedido$/ }));
     const dialog = screen.getByRole('alertdialog', { name: '¿Limpiar el pedido?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'No, conservar' }));
     expect(screen.getByLabelText('Ancho (mm)')).toHaveValue(1000);
     expect(screen.getByLabelText('Cliente seleccionado')).toHaveTextContent('Cliente prueba');
 

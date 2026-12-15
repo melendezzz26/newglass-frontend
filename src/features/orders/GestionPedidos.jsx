@@ -345,6 +345,7 @@ export default function GestionPedidos({ token, user, toolbar, onSessionExpired 
         open={orderToCancel !== null}
         title={orderToCancel ? `¿Cancelar el pedido #${orderToCancel.id_pedido}?` : ''}
         confirmLabel="Sí, cancelar pedido"
+        cancelLabel="No, mantener pedido"
         onConfirm={handleCancelOrder}
         onCancel={() => { if (!cancelInProgressRef.current) setOrderToCancel(null); }}
         isConfirming={pendingCancelId !== null}

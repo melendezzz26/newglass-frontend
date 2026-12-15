@@ -148,3 +148,15 @@ test('legend colors are stable across progressive updates and expose received ro
   expect(document.querySelector('.placement-3d-piece-surface').getAttribute('fill')).toBe(firstColor);
   expect(screen.getByText(/no retazos reutilizables calculados/)).toBeVisible();
 });
+
+test('2D y 3D muestran la línea de corte y, al pasar el mouse, medidas y separación de corte', () => {
+  render(<PlacementCanvas {...data()} separationMm="3.00" />);
+  const cuts = document.querySelectorAll('[data-cut-line]');
+  expect(cuts.length).toBeGreaterThan(0);
+  const tip = document.querySelector('[data-placement] > title').textContent;
+  expect(tip).toContain('800 × 600 mm');
+  expect(tip).toContain('Separación de corte: 3.00 mm');
+  open3D();
+  expect(document.querySelectorAll('.placement-3d-cut-line').length).toBeGreaterThan(0);
+  expect(document.querySelector('[data-piece-3d] > title').textContent).toContain('Separación de corte: 3.00 mm');
+});

@@ -150,7 +150,8 @@ function OptimizationWorkspace({ source, adapter, onSessionExpired, user, result
         <p role="status">{state.placed_units} / {state.total_units} piezas colocadas</p>
         {state.status !== 'failed' && <progress aria-label="Piezas colocadas" value={state.placed_units} max={state.total_units} />}
         <PlacementCanvas key={state.runId} snapshot={state.snapshot} placements={state.placements}
-          visualContext={adapter.loadVisualMask ? { runId: state.optimizationId, adapter, visual: state.visual, onSessionExpired } : undefined} />
+          visualContext={adapter.loadVisualMask ? { runId: state.optimizationId, adapter, visual: state.visual, onSessionExpired } : undefined}
+          separationMm={state.config?.separacion_mm} />
       </>}
       {state.estado === 'SIN_SOLUCION' && <p role="status">No se encontró una distribución posible. Revisa las piezas que quedaron sin ubicar; no se puede confirmar este corte.</p>}
       {!!state.unplaced_units.length && <section aria-label="Piezas sin colocar"><h3>Piezas sin colocar</h3>

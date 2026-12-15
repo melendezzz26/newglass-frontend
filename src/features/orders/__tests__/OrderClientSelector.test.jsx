@@ -113,14 +113,18 @@ test('registra con campos opcionales y selecciona automáticamente; doble envío
   expect(fetch).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: ' Vidrios Norte ' } });
   fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
+  // El DNI completo dispara la consulta a RENIEC; el nombre escrito a mano no se pisa.
+  fetch.mockResolvedValueOnce(response({ nombre_razon_social: 'OTRO NOMBRE' }));
   fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });
+  expect(await screen.findByText(/Datos de RENIEC/)).toBeVisible();
+  expect(screen.getByLabelText('Nombre o razón social')).toHaveValue(' Vidrios Norte ');
   let resolve;
   fetch.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
   fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
   fireEvent.click(screen.getByRole('button', { name: 'Registrando cliente…' }));
-  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledTimes(2);
   expect(screen.getByLabelText('Nombre o razón social')).toBeDisabled();
-  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ nombre_razon_social: 'Vidrios Norte', tipo_documento: 'DNI', numero_documento: '71234567', telefono: null });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ nombre_razon_social: 'Vidrios Norte', tipo_documento: 'DNI', numero_documento: '71234567', telefono: null });
   await act(async () => resolve(response(client, 201)));
   expect(screen.getByText('Cliente registrado y seleccionado para este pedido.')).toBeVisible();
   expect(screen.getByLabelText('Cliente seleccionado')).toHaveTextContent('Vidrios Norte');
@@ -195,19 +199,33 @@ test('RUC con dígito verificador incorrecto y celular que no empieza con 9 se r
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test('autocompleta el nombre con SUNAT y avisa si la consulta no está activada', async () => {
-  fetch.mockResolvedValueOnce(response({ nombre_razon_social: 'EMPRESA PRUEBA SAC', estado: 'ACTIVO', condicion: 'HABIDO' }));
+test('al completar el RUC rellena nombre y dirección de SUNAT; sin token avisa y deja escribir', async () => {
+  fetch.mockResolvedValueOnce(response({ nombre_razon_social: 'EMPRESA PRUEBA SAC', estado: 'ACTIVO', condicion: 'HABIDO',
+    direccion: 'AV. PRUEBA 123 - LIMA' }));
   render(<Harness />);
   fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
   fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'RUC' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '2000000000' } });
+  expect(fetch).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '20000000001' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Buscar nombre en SUNAT' }));
   expect(await screen.findByDisplayValue('EMPRESA PRUEBA SAC')).toBeVisible();
   expect(fetch.mock.calls[0][0]).toContain('/api/clients/lookup?tipo_documento=RUC&numero_documento=20000000001');
   expect(screen.getByText(/ACTIVO \/ HABIDO/)).toBeVisible();
+  expect(screen.getByText(/Dirección fiscal: AV\. PRUEBA 123 - LIMA/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
   fetch.mockResolvedValueOnce(response({ detail: 'x' }, 503));
-  fireEvent.click(screen.getByRole('button', { name: 'Buscar nombre en SUNAT' }));
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });
   expect(await screen.findByText(/todavía no está activada/)).toBeVisible();
+  expect(screen.getByLabelText('Nombre o razón social')).toBeEnabled();
+});
+
+test('un RUC con dígito verificador incorrecto no se consulta', () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'RUC' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '20123456789' } });
+  expect(screen.getByText(/dígito verificador de SUNAT/)).toBeVisible();
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test('edita nombre y celular del cliente seleccionado sin tocar el documento', async () => {

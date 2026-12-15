@@ -32,6 +32,8 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
   const [duplicateDocument, setDuplicateDocument] = useState('');
   // Edición: como en los sistemas de facturación, el documento queda fijo y solo se corrigen nombre y celular.
   const [editing, setEditing] = useState(null);
+  const [lookup, setLookup] = useState(null);
+  const autoName = useRef('');
   const controller = useRef(null);
   const searchInput = useRef(null);
   const selected = useRef(null);
@@ -109,6 +111,7 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
       const client = await createClient(body, { token, signal: controller.current.signal });
       choose(client, 'Cliente registrado y seleccionado para este pedido.');
       setDraft(emptyDraft);
+      setLookup(null);
     } catch (failure) {
       if (failure.name !== 'AbortError') {
         setError(failure.message);
@@ -117,22 +120,23 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
     } finally { setBusy(false); }
   };
 
-  const autocomplete = async () => {
-    const number = draft.numero_documento.trim();
-    const message = documentError(draft.tipo_documento, number);
-    if (message) { setFieldErrors({ ...fieldErrors, numero_documento: message }); return; }
-    setBusy(true);
-    setError('');
-    setNotice('');
+  // Como en los sistemas de facturación: al completar un DNI o RUC válido se consultan RENIEC/SUNAT
+  // y se rellenan los datos. Si la consulta falla, se sigue escribiendo a mano.
+  const autocomplete = async (documentType, number) => {
+    controller.current?.abort();
     controller.current = new AbortController();
+    setLookup({ state: 'loading' });
     try {
-      const found = await lookupDocument(draft.tipo_documento, number, { token, signal: controller.current.signal });
-      setDraft((current) => ({ ...current, nombre_razon_social: found.nombre_razon_social }));
-      const status = [found.estado, found.condicion].filter(Boolean).join(' / ');
-      setNotice(`Nombre obtenido de ${draft.tipo_documento === 'RUC' ? 'SUNAT' : 'RENIEC'}${status ? ` (${status})` : ''}. Revísalo antes de registrar.`);
+      const found = await lookupDocument(documentType, number, { token, signal: controller.current.signal });
+      // No pisa un nombre que la persona ya escribió a mano.
+      setDraft((current) => (current.numero_documento === number
+        && (!current.nombre_razon_social.trim() || current.nombre_razon_social === autoName.current)
+        ? { ...current, nombre_razon_social: found.nombre_razon_social } : current));
+      autoName.current = found.nombre_razon_social;
+      setLookup({ state: 'found', source: documentType === 'RUC' ? 'SUNAT' : 'RENIEC', ...found });
     } catch (failure) {
-      if (failure.name !== 'AbortError') setError(failure.message);
-    } finally { setBusy(false); }
+      if (failure.name !== 'AbortError') setLookup({ state: 'failed', message: failure.message });
+    }
   };
 
   const saveEdit = async (event) => {
@@ -228,13 +232,16 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
         <form onSubmit={register} aria-label="Registrar nuevo cliente" noValidate>
           <h3>Registrar nuevo cliente</h3>
           <div className="ng-field-grid">
-            {Object.entries({ nombre_razon_social: 'Nombre o razón social', tipo_documento: 'Tipo de documento',
-              numero_documento: 'Número de documento', telefono: 'Teléfono / celular' }).map(([key, label]) => (
+            {Object.entries({ tipo_documento: 'Tipo de documento', numero_documento: 'Número de documento',
+              nombre_razon_social: 'Nombre o razón social', telefono: 'Teléfono / celular' }).map(([key, label]) => (
               <div className="ng-field" key={key}>
                 <label htmlFor={`client-${key}`}>{label}</label>
                 {key === 'tipo_documento' ? <select id={`client-${key}`} className="ng-control" value={draft[key]} disabled={disabled || busy}
                   aria-invalid={!!fieldErrors[key]} aria-describedby={fieldErrors[key] ? `client-${key}-error` : undefined}
-                  onChange={(event) => { setDraft({ ...draft, tipo_documento: event.target.value, numero_documento: '' }); setFieldErrors({}); }}>
+                  onChange={(event) => {
+                    controller.current?.abort();
+                    setDraft({ ...draft, tipo_documento: event.target.value, numero_documento: '' }); setFieldErrors({}); setLookup(null);
+                  }}>
                   <option value="" disabled>Selecciona un tipo</option><option value="DNI">DNI</option><option value="RUC">RUC</option>
                 </select> : <input id={`client-${key}`} className="ng-control" value={draft[key]}
                   ref={key === 'nombre_razon_social' ? nameInput : undefined}
@@ -251,12 +258,22 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
                     setDraft({ ...draft, [key]: next });
                     if (error) { setError(''); setDuplicateDocument(''); }
                     setFieldErrors({ ...fieldErrors, [key]: numeric && next !== typed ? DIGITS_ONLY_MESSAGE[key] : '' });
+                    if (key === 'numero_documento') {
+                      const complete = next.length === (draft.tipo_documento === 'DNI' ? 8 : 11);
+                      const invalid = complete ? documentError(draft.tipo_documento, next) : '';
+                      if (invalid) { controller.current?.abort(); setLookup(null); setFieldErrors({ ...fieldErrors, numero_documento: invalid }); }
+                      else if (complete) autocomplete(draft.tipo_documento, next);
+                      else { controller.current?.abort(); setLookup(null); }
+                    }
                   }} />}
                 {fieldErrors[key] && <p id={`client-${key}-error`} role="alert">{fieldErrors[key]}</p>}
-                {key === 'numero_documento' && draft.tipo_documento && (
-                  <button type="button" className="ng-button" disabled={disabled || busy || !draft.numero_documento.trim()} onClick={autocomplete}>
-                    Buscar nombre en {draft.tipo_documento === 'RUC' ? 'SUNAT' : 'RENIEC'}
-                  </button>
+                {key === 'numero_documento' && lookup?.state === 'loading' && <p role="status">Consultando {draft.tipo_documento === 'RUC' ? 'SUNAT' : 'RENIEC'}…</p>}
+                {key === 'numero_documento' && lookup?.state === 'failed' && <p role="status">{lookup.message}</p>}
+                {key === 'numero_documento' && lookup?.state === 'found' && (
+                  <p role="status">
+                    Datos de {lookup.source}{[lookup.estado, lookup.condicion].filter(Boolean).length ? ` (${[lookup.estado, lookup.condicion].filter(Boolean).join(' / ')})` : ''}.
+                    {lookup.direccion ? ` Dirección fiscal: ${lookup.direccion}.` : ''} Revisa el nombre antes de registrar.
+                  </p>
                 )}
               </div>
             ))}

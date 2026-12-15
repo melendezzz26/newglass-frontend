@@ -50,7 +50,7 @@ test.each(['method', 'duplicate', 'id', 'selection', 'supervisor', 'outcome', 'd
   if (mutation === 'selection') data.selected_execution_id = 999;
   if (mutation === 'supervisor') data.supervisor_stopped = false;
   if (mutation === 'outcome') data.executions[0].outcome = 'PARTIAL';
-  if (mutation === 'diagnostic') data.executions[0].diagnostic.termination_reason = 'TIME_LIMIT';
+  if (mutation === 'diagnostic') data.executions[0].diagnostic.termination_reason = 'EXPANSION_LIMIT';
   expect(() => parseComparisonV2(data)).toThrow();
 });
 

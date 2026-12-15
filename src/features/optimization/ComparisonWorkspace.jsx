@@ -49,7 +49,7 @@ const executionStatus = execution => {
   return execution.complete ? 'Completo' : 'Con piezas sin colocar';
 };
 const terminationLabel = code => ({ COMPLETED: 'Distribución completa.', NO_FIT: 'El método no pudo ubicar todas las piezas.', MEMORY_BUDGET_EXCEEDED: 'Se alcanzó el presupuesto de memoria.',
-  TIME_BUDGET_EXCEEDED: 'Se alcanzó el presupuesto de cálculo.', TIME_LIMIT: 'Este método alcanzó su tiempo máximo.',
+  TIME_BUDGET_EXCEEDED: 'Se alcanzó el presupuesto de cálculo.', TIME_LIMIT: 'Este método alcanzó su tiempo máximo; se muestra lo que alcanzó a colocar.',
   EXPANSION_LIMIT: 'Beam Search alcanzó su límite de expansiones.', GEOMETRY_PROBE_LIMIT: 'Beam Search alcanzó su límite de sondeos geométricos.',
   STATE_MEMORY_LIMIT: 'Este método alcanzó su límite de memoria.', GLOBAL_TIME_LIMIT: 'Se agotó el tiempo disponible para comparar.',
   RESULT_SAVE_FAILED: 'No se pudo guardar el resultado de este motor.', WORKER_STOPPED: 'El proceso se interrumpió.',

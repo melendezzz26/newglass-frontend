@@ -177,8 +177,8 @@ export default function GestionPedidos({ token, user, toolbar, onSessionExpired 
 
   const hasActiveFilters = Object.values(filtrosActivos).some(Boolean);
   const pageLabel = totalPages === 0
-    ? `${totalItems} pedidos para mostrar`
-    : `Página ${page} de ${totalPages} (${totalItems} pedidos)`;
+    ? `${totalItems} ${totalItems === 1 ? 'pedido' : 'pedidos'} para mostrar`
+    : `Página ${page} de ${totalPages} (${totalItems} ${totalItems === 1 ? 'pedido' : 'pedidos'})`;
 
   return (
     <AppShell activeItem="orders" user={user}>
@@ -205,7 +205,7 @@ export default function GestionPedidos({ token, user, toolbar, onSessionExpired 
       <PageCard as="section" className="orders-management-list" aria-labelledby={`${titleId}-list`}>
         <div className="orders-management-list__header">
           <h2 id={`${titleId}-list`}>Pedidos registrados</h2>
-          <p className="orders-management-list__count" role="status" aria-live="polite">{totalItems} pedidos</p>
+          <p className="orders-management-list__count" role="status" aria-live="polite">{totalItems} {totalItems === 1 ? 'pedido' : 'pedidos'}</p>
         </div>
 
         <form className="orders-management-filters" onSubmit={applyFilters}>

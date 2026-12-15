@@ -74,9 +74,35 @@ test('un error del archivo completo se muestra con el mensaje del servidor y sin
   const user = await openImport();
   await user.upload(screen.getByLabelText('Archivo CSV o XLSX'), csv());
   const alert = await screen.findByRole('alert');
-  expect(alert).toHaveTextContent('No se pudo importar el archivo');
+  expect(alert).toHaveTextContent('No se pudo importar piezas.csv');
   expect(alert).toHaveTextContent('Selecciona un archivo .csv o .xlsx.');
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Archivo CSV o XLSX')).toHaveAccessibleDescription('No se pudo cargar piezas.csv.');
+});
+
+test('si falla otro archivo, el panel sigue mostrando el nombre del archivo de la vista previa', async () => {
+  const user = await openImport();
+  const panel = screen.getByRole('region', { name: 'Importar piezas desde archivo' });
+  const input = within(panel).getByLabelText('Archivo CSV o XLSX');
+  await user.upload(input, csv());
+  await within(panel).findByRole('table', { name: 'Vista previa del archivo' });
+
+  previewResponse = json({ detail: 'No se pudo leer el archivo. Verifica el formato.' }, 422);
+  await user.upload(input, new File(['x'], 'roto.xlsx'));
+  const alert = await within(panel).findByRole('alert');
+  expect(alert).toHaveTextContent('No se pudo importar roto.xlsx');
+  expect(alert).toHaveTextContent('Se mantiene la vista previa de piezas.csv.');
+  expect(input).toHaveAccessibleDescription('Archivo cargado: piezas.csv');
+});
+
+test('un CSV con punto y coma explica que el formato usa comas', async () => {
+  previewResponse = json({
+    archivo: 'excel.csv', resumen: { total: 1, validas: 0, observadas: 1 },
+    filas: [{ fila: 1, texto: 'R;3;800;600', estado: 'OBSERVADO', tipo_forma: null, cantidad: null, medidas: null, causas: ['Tipo de pieza desconocido', 'Falta la cantidad'] }],
+  });
+  const user = await openImport();
+  await user.upload(screen.getByLabelText('Archivo CSV o XLSX'), csv());
+  expect(await screen.findByText('El archivo usa punto y coma (;)')).toBeInTheDocument();
 });
 
 test('un archivo de más de 1 MB muestra el límite', async () => {

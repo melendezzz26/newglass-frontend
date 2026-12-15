@@ -758,7 +758,7 @@ export default function FormularioPedido({
         </>}
       </PageCard>
 
-      <ConfirmDialog open={isCancelDialogOpen} title={editing ? "¿Cancelar edición?" : "¿Limpiar el pedido?"} confirmLabel={editing ? "Sí, cancelar" : "Limpiar pedido"}
+      <ConfirmDialog open={isCancelDialogOpen} title={editing ? "¿Cancelar edición?" : "¿Limpiar el pedido?"} confirmLabel={editing ? "Sí, descartar cambios" : "Limpiar pedido"} cancelLabel={editing ? "Seguir editando" : "No, conservar"}
         onConfirm={handleCancelAction}
         onCancel={() => setIsCancelDialogOpen(false)}>
         <p>{editing ? "Se descartarán los cambios no guardados." : "Se quitarán todas las piezas y la selección del cliente. Esta acción no se puede deshacer."}</p>

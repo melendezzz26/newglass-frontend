@@ -458,3 +458,22 @@ describe('TA-036: baja parcial y cantidades', () => {
     expect(rows[1]).toHaveTextContent('Inactivo')
   })
 })
+
+describe('Auditoría: bajas sin stock', () => {
+  test('retazo inactivo no ofrece una nueva baja', async () => {
+    const { user } = await renderInventory({ retazos: [{ ...retazo, estado: false }] })
+    await user.click(screen.getByRole('tab', { name: 'Retazos' }))
+    expect(screen.getByRole('button', { name: 'Dar de baja retazo R-9' })).toBeDisabled()
+  })
+
+  test('pedir más unidades de las disponibles se explica junto a la cantidad', async () => {
+    const { user } = await renderInventory()
+    await openWriteoff(user)
+    const quantity = screen.getByLabelText('Cantidad a dar de baja')
+    await user.clear(quantity)
+    await user.type(quantity, '3')
+    expect(screen.getByRole('alert')).toHaveTextContent('Solo hay 2 unidades disponibles.')
+    expect(quantity).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByText(/Cantidad restante: -1/)).not.toBeInTheDocument()
+  })
+})

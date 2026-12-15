@@ -152,3 +152,32 @@ test('aborta la consulta al desmontar el formulario', async () => {
   unmount();
   expect(signal.aborted).toBe(true);
 });
+
+test('documento repetido ofrece buscar al cliente existente y lo muestra', async () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
+  fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: 'Otro nombre' } });
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });
+  fetch.mockResolvedValueOnce(response({ detail: 'duplicado' }, 409));
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
+  const action = await screen.findByRole('button', { name: 'Buscar el cliente con el documento 71234567' });
+  fetch.mockResolvedValueOnce(response([client]));
+  fireEvent.click(action);
+  expect(await screen.findByRole('button', { name: 'Seleccionar Vidrios Norte' })).toBeVisible();
+  expect(screen.getByLabelText('Documento del cliente')).toHaveValue('71234567');
+  expect(String(fetch.mock.calls.at(-1)[0])).toContain('71234567');
+});
+
+test('al corregir el formulario desaparece el error anterior del servidor', async () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
+  fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: 'Otro nombre' } });
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });
+  fetch.mockResolvedValueOnce(response({ detail: 'duplicado' }, 409));
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
+  await screen.findByText(/Ya existe un cliente/);
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234568' } });
+  expect(screen.queryByText(/Ya existe un cliente/)).not.toBeInTheDocument();
+});

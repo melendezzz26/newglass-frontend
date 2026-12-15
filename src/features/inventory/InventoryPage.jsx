@@ -247,7 +247,7 @@ function InventoryTable({
                         <button
                           className="ng-button ng-button--danger"
                           type="button"
-                          disabled={pendingAction !== null}
+                          disabled={pendingAction !== null || !retazo.estado}
                           aria-label={`Dar de baja retazo ${retazo.codigo}`}
                           onClick={() => onWriteoff(retazo)}
                         >Dar de baja</button>

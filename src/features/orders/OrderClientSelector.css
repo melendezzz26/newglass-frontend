@@ -19,3 +19,12 @@
   .order-client__search .ng-field { flex-basis: auto; }
   .order-client .ng-button { width: 100%; }
 }
+
+.ng-client-warning {
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border-left: 3px solid #b45309;
+  background: #fff7ed;
+  color: #7c2d12;
+  font-size: 0.85rem;
+}

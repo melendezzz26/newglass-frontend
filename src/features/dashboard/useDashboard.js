@@ -7,18 +7,34 @@ import {
 
 const NOOP = () => {};
 const matches = (snapshot, context) => snapshot && ['userId', 'permissionsKey', 'token', 'version'].every(key => snapshot[key] === context[key]);
+// Same session: an automatic refresh keeps the figures on screen until the new ones arrive.
+const sameSession = (snapshot, context) => snapshot && ['userId', 'permissionsKey', 'token'].every(key => snapshot[key] === context[key]);
+export const DASHBOARD_REFRESH_MS = 30000;
 const safeError = error => error instanceof DashboardDataError ? error.message
   : error.status === 403 ? 'No tienes permiso para consultar esta información.'
     : 'No se pudo cargar esta información. Inténtalo otra vez.';
 
-export function useDashboard({ user, token, onSessionExpired = NOOP }) {
-  const [version, setVersion] = useState(0);
+export function useDashboard({ user, token, onSessionExpired = NOOP, refreshMs = DASHBOARD_REFRESH_MS }) {
+  // background: an automatic refresh, which keeps the current figures until the new ones arrive.
+  const [{ version, background }, setLoad] = useState({ version: 0, background: false });
   const [snapshot, setSnapshot] = useState(null);
   // S1-RBAC: las fuentes dependen de los permisos de la sesión, no del nombre del rol.
   const permissionsKey = (user?.permisos ?? []).join(',');
   const userId = user?.id_usuario;
   const context = { userId, permissionsKey, token, version };
-  const blocks = matches(snapshot, context) ? snapshot.blocks : createDashboardBlocks(user);
+  const blocks = matches(snapshot, context) || (background && sameSession(snapshot, context))
+    ? snapshot.blocks : createDashboardBlocks(user);
+
+  useEffect(() => {
+    if (!token || !refreshMs) return undefined;
+    const refreshInBackground = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      setLoad(current => ({ version: current.version + 1, background: true }));
+    };
+    const timer = setInterval(refreshInBackground, refreshMs);
+    window.addEventListener('focus', refreshInBackground);
+    return () => { clearInterval(timer); window.removeEventListener('focus', refreshInBackground); };
+  }, [token, refreshMs]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,7 +46,8 @@ export function useDashboard({ user, token, onSessionExpired = NOOP }) {
     const publish = (source, block) => {
       if (!active) return;
       setSnapshot(previous => ({ ...currentContext, blocks: {
-        ...(matches(previous, currentContext) ? previous.blocks : initialBlocks), [source]: block,
+        ...(matches(previous, currentContext) || (background && sameSession(previous, currentContext))
+          ? previous.blocks : initialBlocks), [source]: block,
       } }));
     };
     for (const source of sources) {
@@ -55,7 +72,7 @@ export function useDashboard({ user, token, onSessionExpired = NOOP }) {
         });
     }
     return () => { active = false; controller.abort(); };
-  }, [userId, permissionsKey, token, version, onSessionExpired]);
+  }, [userId, permissionsKey, token, version, background, onSessionExpired]);
 
-  return { blocks, status: getDashboardStatus(blocks), actions: getDashboardActions(user), refresh: () => setVersion(value => value + 1) };
+  return { blocks, status: getDashboardStatus(blocks), actions: getDashboardActions(user), refresh: () => setLoad(current => ({ version: current.version + 1, background: false })) };
 }

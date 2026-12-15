@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, FileEdit, Plus, Search, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, FileEdit, FileUp, Plus, Search, Trash2, X } from 'lucide-react';
 import { AppShell } from '../../shared/components/AppShell';
 import { ActionBar, PageCard, PageHeader } from '../../shared/components/PageLayout';
 import { ConfirmDialog, EmptyState, FeedbackMessage, LoadingState } from '../../shared/components/feedback';
+import BulkOrdersImport from './BulkOrdersImport';
 import FormularioPedido from './FormularioPedido';
 import { cancelOrder, listOrders } from './ordersApi';
 import './GestionPedidos.css';
@@ -193,6 +194,10 @@ export default function GestionPedidos({ token, user, toolbar, onSessionExpired 
             onClick={(event) => openOrderModal('create', null, event.currentTarget)}>
             <Plus size={18} aria-hidden="true" /> Nuevo pedido
           </button>
+          <button className="ng-button" type="button"
+            onClick={(event) => openOrderModal('bulk', null, event.currentTarget)}>
+            <FileUp size={18} aria-hidden="true" /> Importar varios pedidos
+          </button>
         </ActionBar>
       </PageHeader>
 
@@ -317,7 +322,8 @@ export default function GestionPedidos({ token, user, toolbar, onSessionExpired 
             aria-labelledby={`${titleId}-modal`} onKeyDown={handleModalKeyDown}>
             <header className="orders-modal__header">
               <h2 id={`${titleId}-modal`}>
-                {orderModal.mode === 'create'
+                {orderModal.mode === 'bulk' ? 'Importar varios pedidos'
+                  : orderModal.mode === 'create'
                   ? 'Crear pedido'
                   : `Pedido #${orderModal.orderId}${orderModal.mode === 'view' ? ' · Detalle' : ' · Editar'}`}
               </h2>
@@ -327,6 +333,16 @@ export default function GestionPedidos({ token, user, toolbar, onSessionExpired 
               </button>
             </header>
             <div className="orders-modal__content">
+              {orderModal.mode === 'bulk' ? (
+                <BulkOrdersImport token={token} onClose={closeOrderModal} onSubmittingChange={setIsFormSubmitting}
+                  onDone={(results) => {
+                    const created = results.filter((item) => item.id).length;
+                    setFeedback({ variant: created === results.length ? 'success' : 'error',
+                      message: `Importación: se registraron ${created} de ${results.length} pedidos.` });
+                    setPage(1);
+                    setRefreshVersion((version) => version + 1);
+                  }} />
+              ) : (
               <FormularioPedido
                 token={token}
                 user={user}
@@ -336,6 +352,7 @@ export default function GestionPedidos({ token, user, toolbar, onSessionExpired 
                 onSuccess={(_action, result) => handleOrderSaved(orderModal.mode, result)}
                 onSubmittingChange={setIsFormSubmitting}
               />
+              )}
             </div>
           </section>
         </div>

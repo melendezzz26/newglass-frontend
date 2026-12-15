@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import OrderClientSelector from '../OrderClientSelector';
+import { clearLookupCache } from '../../clients/clientsApi';
 
 const client = { id_cliente: 41, nombre_razon_social: 'Vidrios Norte', tipo_documento: 'DNI', numero_documento: '71234567', estado: false };
 const response = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
@@ -11,7 +12,7 @@ function Harness() {
   return <OrderClientSelector value={selected} onChange={setSelected} token="test-token" />;
 }
 beforeEach(() => vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([client]))));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); clearLookupCache(); });
 
 test('rechaza búsqueda alfabética sin enviar la solicitud', () => {
   render(<Harness />);
@@ -217,6 +218,20 @@ test('al completar el RUC rellena nombre y dirección de SUNAT; sin token avisa 
   fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });
   expect(await screen.findByText(/todavía no está activada/)).toBeVisible();
   expect(screen.getByLabelText('Nombre o razón social')).toBeEnabled();
+});
+
+test('avisa si SUNAT indica que el RUC está de baja o no habido, y no repite la consulta', async () => {
+  fetch.mockResolvedValueOnce(response({ nombre_razon_social: 'EMPRESA BAJA SAC', estado: 'BAJA DE OFICIO', condicion: 'NO HABIDO',
+    direccion: null }));
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'RUC' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '20000000001' } });
+  expect(await screen.findByText(/está BAJA DE OFICIO y NO HABIDO/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '2000000000' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '20000000001' } });
+  expect(await screen.findByDisplayValue('EMPRESA BAJA SAC')).toBeVisible();
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test('un RUC con dígito verificador incorrecto no se consulta', () => {

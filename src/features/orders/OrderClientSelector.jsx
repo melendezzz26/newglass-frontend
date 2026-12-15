@@ -16,6 +16,13 @@ const DIGITS_ONLY_MESSAGE = {
   telefono: 'El teléfono solo admite números.',
 };
 
+// SUNAT: un RUC de baja o no habido no puede emitir ni recibir comprobantes con normalidad.
+const rucWarning = (lookup) => {
+  const estado = (lookup.estado || '').trim().toUpperCase();
+  const condicion = (lookup.condicion || '').trim().toUpperCase();
+  const problems = [estado && estado !== 'ACTIVO' ? estado : '', condicion && condicion !== 'HABIDO' ? condicion : ''].filter(Boolean);
+  return problems.length ? `Atención: SUNAT indica que este RUC está ${problems.join(' y ')}. Confirma los datos con el cliente antes de registrarlo.` : '';
+};
 const documentLabel = (client) => [client.tipo_documento, client.numero_documento].filter(Boolean).join(' — ') || 'Sin documento';
 
 export default function OrderClientSelector({ value, onChange, disabled, token }) {
@@ -281,6 +288,9 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
                     Datos de {lookup.source}{[lookup.estado, lookup.condicion].filter(Boolean).length ? ` (${[lookup.estado, lookup.condicion].filter(Boolean).join(' / ')})` : ''}.
                     {lookup.direccion ? ` Dirección fiscal: ${lookup.direccion}.` : ''} Revisa el nombre antes de registrar.
                   </p>
+                )}
+                {key === 'numero_documento' && lookup?.state === 'found' && rucWarning(lookup) && (
+                  <p role="alert" className="ng-client-warning">{rucWarning(lookup)}</p>
                 )}
               </div>
             ))}

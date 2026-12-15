@@ -23,6 +23,8 @@ const keys = (data, allowed) => check(object(data) && Object.keys(data).every(k 
 const profile = data => check(object(data) && data.profile === 'comparison-v2' && data.schema_version === 2);
 const beamReasons = ['EXPANSION_LIMIT', 'GEOMETRY_PROBE_LIMIT', 'STATE_MEMORY_LIMIT', 'TIME_LIMIT'];
 const engineReasons = ['COMPLETED', 'NO_FIT', ...beamReasons];
+// TIME_LIMIT: any method may return what it placed before its time limit.
+const beamOnlyReasons = beamReasons.filter(reason => reason !== 'TIME_LIMIT');
 const supervisorReasons = ['GLOBAL_TIME_LIMIT', 'TIME_BUDGET_EXCEEDED', 'MEMORY_BUDGET_EXCEEDED',
   'EXECUTION_FAILED', 'RESULT_SAVE_FAILED', 'WORKER_STOPPED', 'PROCESS_START_FAILED', 'CANCELLED'];
 
@@ -38,7 +40,7 @@ function diagnostic(data, method) {
   keys(data, ['origin', 'termination_reason', 'statistics']);
   check(({ ENGINE: engineReasons, SUPERVISOR: supervisorReasons }[data.origin] || []).includes(data.termination_reason)
     && object(data.statistics) && Object.entries(data.statistics).every(([k, v]) => k.length > 0 && count(v))
-    && (!beamReasons.includes(data.termination_reason) || method === 'M6-BS'));
+    && (!beamOnlyReasons.includes(data.termination_reason) || method === 'M6-BS'));
 }
 
 function sameMetrics(a, b) {
@@ -152,7 +154,7 @@ export function parseExecutionV2(data, comparison, expected) {
       && r.termination_reason === e.diagnostic.termination_reason && r.completo === e.complete
       && r.placed_units === e.placed_units && r.total_units === e.total_units
       && r.tiempo_computacional_ms === e.computation_time_ms && sameMetrics(r.metrics, e.metrics)
-      && ['COMPLETED', 'NO_FIT', ...(e.method === 'M6-BS' ? beamReasons : [])].includes(r.termination_reason));
+      && ['COMPLETED', 'NO_FIT', 'TIME_LIMIT', ...(e.method === 'M6-BS' ? beamReasons : [])].includes(r.termination_reason));
     const reason = r.termination_reason === 'NO_FIT' ? 'NO_FIT' : 'RESOURCE_LIMIT';
     check(Array.isArray(r.unplaced_units) && r.unplaced_units.every(u => u.reason === reason));
     // Reuse legacy geometry/R4 validation on a view; preserve the actual V2 reasons.

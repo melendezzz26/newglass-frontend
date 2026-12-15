@@ -51,7 +51,19 @@ export const updateClient = (id, body, options) => request({
 });
 
 // Consulta el nombre en RENIEC (DNI) o SUNAT (RUC) a través del backend.
-export const lookupDocument = (documentType, documentNumber, options) => request({
+// Cada número ya consultado se reutiliza en esta pestaña: el plan gratuito trae pocas consultas al mes.
+const lookupCache = new Map();
+export const clearLookupCache = () => lookupCache.clear();
+export const lookupDocument = async (documentType, documentNumber, options) => {
+  const key = `${documentType}:${documentNumber}`;
+  if (lookupCache.has(key)) return { ...lookupCache.get(key) };
+  const found = await queryDocument(documentType, documentNumber, options);
+  if (lookupCache.size >= 200) lookupCache.delete(lookupCache.keys().next().value);
+  lookupCache.set(key, { ...found });
+  return found;
+};
+
+const queryDocument = (documentType, documentNumber, options) => request({
   ...options, path: '/lookup',
   params: new URLSearchParams({ tipo_documento: documentType, numero_documento: documentNumber }),
   statusMessages: {

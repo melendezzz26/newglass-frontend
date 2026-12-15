@@ -247,3 +247,22 @@ test('edita nombre y celular del cliente seleccionado sin tocar el documento', a
   expect(screen.getByText('Vidrios Norte SAC')).toBeVisible();
   expect(screen.getByText(/Cel\. 912345678/)).toBeVisible();
 });
+
+test('al corregir un dígito del DNI se borra el nombre traído y se pone el del nuevo número', async () => {
+  fetch.mockResolvedValueOnce(response({ nombre_razon_social: 'PERSONA EQUIVOCADA' }));
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'DNI' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234560' } });
+  expect(await screen.findByDisplayValue('PERSONA EQUIVOCADA')).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '7123456' } });
+  expect(screen.getByLabelText('Nombre o razón social')).toHaveValue('');
+  fetch.mockResolvedValueOnce(response({ nombre_razon_social: 'PERSONA CORRECTA' }));
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234567' } });
+  expect(await screen.findByDisplayValue('PERSONA CORRECTA')).toBeVisible();
+  // Reemplazar un dígito sin borrar (número completo a otro completo) también actualiza.
+  fetch.mockResolvedValueOnce(response({ detail: 'x' }, 404));
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234568' } });
+  expect(screen.getByLabelText('Nombre o razón social')).toHaveValue('');
+  expect(await screen.findByText(/No se encontró ese DNI/)).toBeVisible();
+});

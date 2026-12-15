@@ -240,7 +240,10 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
                   aria-invalid={!!fieldErrors[key]} aria-describedby={fieldErrors[key] ? `client-${key}-error` : undefined}
                   onChange={(event) => {
                     controller.current?.abort();
-                    setDraft({ ...draft, tipo_documento: event.target.value, numero_documento: '' }); setFieldErrors({}); setLookup(null);
+                    const staleName = autoName.current && draft.nombre_razon_social === autoName.current;
+                    autoName.current = '';
+                    setDraft({ ...draft, tipo_documento: event.target.value, numero_documento: '',
+                      ...(staleName ? { nombre_razon_social: '' } : {}) }); setFieldErrors({}); setLookup(null);
                   }}>
                   <option value="" disabled>Selecciona un tipo</option><option value="DNI">DNI</option><option value="RUC">RUC</option>
                 </select> : <input id={`client-${key}`} className="ng-control" value={draft[key]}
@@ -255,7 +258,11 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
                     const typed = event.target.value;
                     const numeric = key === 'telefono' || key === 'numero_documento';
                     const next = numeric ? onlyDigits(typed) : typed;
-                    setDraft({ ...draft, [key]: next });
+                    // Si cambia el número, el nombre que trajo RENIEC/SUNAT ya no corresponde: se borra.
+                    const staleName = key === 'numero_documento' && next !== draft.numero_documento
+                      && autoName.current && draft.nombre_razon_social === autoName.current;
+                    if (staleName) autoName.current = '';
+                    setDraft({ ...draft, [key]: next, ...(staleName ? { nombre_razon_social: '' } : {}) });
                     if (error) { setError(''); setDuplicateDocument(''); }
                     setFieldErrors({ ...fieldErrors, [key]: numeric && next !== typed ? DIGITS_ONLY_MESSAGE[key] : '' });
                     if (key === 'numero_documento') {

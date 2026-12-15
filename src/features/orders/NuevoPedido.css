@@ -265,3 +265,6 @@
   .orders-form-footer__start > .ng-button,
   .orders-form-footer__end > .ng-button { width: 100%; }
 }
+
+/* Auditoría UX: explica por qué Guardar sigue deshabilitado. */
+.orders-form-missing { margin: 0 0 8px; color: var(--ng-text-600); font-size: 14px; }

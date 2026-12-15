@@ -76,14 +76,32 @@ function validDimension(value) {
   return dimensionError(value) === null;
 }
 
+function pieceComplete(piece) {
+  if (!Number.isInteger(Number(piece.cantidad)) || Number(piece.cantidad) <= 0 || Number(piece.cantidad) > MAX_ORDER_UNITS) return false;
+  if (pieceTooLarge(piece)) return false;
+  if (piece.tipo_forma === 'RECTANGULO') return validDimension(piece.dimensiones.width_mm) && validDimension(piece.dimensiones.height_mm);
+  if (piece.tipo_forma === 'CIRCUNFERENCIA') return validDimension(piece.dimensiones.radius_mm);
+  return validateConvexPolygon(piece.dimensiones.vertices).isValid;
+}
+
 function groupComplete(group) {
-  return !!group.tipo_vidrio_id && positiveNumber(group.espesor) && group.piezas.length > 0 && group.piezas.every(piece => {
-    if (!Number.isInteger(Number(piece.cantidad)) || Number(piece.cantidad) <= 0 || Number(piece.cantidad) > MAX_ORDER_UNITS) return false;
-    if (pieceTooLarge(piece)) return false;
-    if (piece.tipo_forma === 'RECTANGULO') return validDimension(piece.dimensiones.width_mm) && validDimension(piece.dimensiones.height_mm);
-    if (piece.tipo_forma === 'CIRCUNFERENCIA') return validDimension(piece.dimensiones.radius_mm);
-    return validateConvexPolygon(piece.dimensiones.vertices).isValid;
-  });
+  return !!group.tipo_vidrio_id && positiveNumber(group.espesor) && group.piezas.length > 0 && group.piezas.every(pieceComplete);
+}
+
+// Auditoría UX: con Guardar deshabilitado el usuario no sabía qué faltaba. Se explica lo
+// primero que falta, sin cambiar cuándo se habilita el botón.
+function missingOrderReason(materialGroups) {
+  if (!materialGroups.length) return 'Agrega al menos un vidrio con sus piezas.';
+  for (const [index, group] of materialGroups.entries()) {
+    const label = materialGroups.length > 1 ? ` del vidrio ${index + 1}` : '';
+    if (!group.tipo_vidrio_id || !positiveNumber(group.espesor)) return `Selecciona el tipo de vidrio y el espesor${label}.`;
+    if (!group.piezas.length) return `Agrega al menos una pieza${label}.`;
+    const incomplete = group.piezas.find(piece => !pieceComplete(piece));
+    if (incomplete) return `Completa las medidas y la cantidad de ${incomplete.nombre || 'la pieza'}${label}.`;
+  }
+  const keys = materialGroups.map(g => `${g.tipo_vidrio_id}-${Number(g.espesor)}`);
+  if (new Set(keys).size !== keys.length) return 'Hay dos grupos con el mismo vidrio y espesor. Junta sus piezas en uno solo.';
+  return '';
 }
 
 function buildPayload(materialGroups) {
@@ -712,6 +730,9 @@ export default function FormularioPedido({
 
           {creating && !selectedClient && <p id={`${formId}-client-help`}>Selecciona un cliente para guardar el pedido.</p>}
           {bulkImportHasBlockingObservations && <p id={`${formId}-import-help`}>Corrige las filas observadas antes de confirmar el pedido.</p>}
+          {!readOnly && !(creating && !selectedClient) && !loadError && !bulkImportHasBlockingObservations && missingOrderReason(materialGroups) && (
+            <p id={`${formId}-missing-help`} className="orders-form-missing">{missingOrderReason(materialGroups)}</p>
+          )}
           {orderUnitTotal(materialGroups) > MAX_ORDER_UNITS && <p role="alert">El pedido no puede superar {MAX_ORDER_UNITS} unidades en total.</p>}
           {/* Observación docente: Cancelar afecta a todo el formulario. Va en el pie del pedido,
               separado a la izquierda y lejos de Guardar, con un resumen que muestra que el pie
@@ -727,7 +748,7 @@ export default function FormularioPedido({
                   {editing ? `Pedido #${idPedido}` : selectedClient ? selectedClient.nombre_razon_social : 'Sin cliente'}
                   {' · '}{new Intl.NumberFormat('es-PE').format(orderUnitTotal(materialGroups))} de {MAX_ORDER_UNITS} piezas
                 </p>}
-                {!readOnly && <button type="button" className="ng-button ng-button--primary" onClick={saveOrder} aria-describedby={[creating && !selectedClient && `${formId}-client-help`, bulkImportHasBlockingObservations && `${formId}-import-help`].filter(Boolean).join(' ') || undefined} disabled={!isValid() || isSubmitting || bulkImportHasBlockingObservations}>
+                {!readOnly && <button type="button" className="ng-button ng-button--primary" onClick={saveOrder} aria-describedby={[creating && !selectedClient && `${formId}-client-help`, bulkImportHasBlockingObservations && `${formId}-import-help`, !readOnly && !(creating && !selectedClient) && !loadError && !bulkImportHasBlockingObservations && missingOrderReason(materialGroups) && `${formId}-missing-help`].filter(Boolean).join(' ') || undefined} disabled={!isValid() || isSubmitting || bulkImportHasBlockingObservations}>
                   {isSubmitting ? <Loader2 size={18} className="ng-loading-icon" /> : <Save size={18} />}
                   {isSubmitting ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar pedido'}
                 </button>}

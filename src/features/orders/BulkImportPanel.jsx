@@ -73,6 +73,10 @@ export default function BulkImportPanel({ token, materials = [], onClose, onAdd,
   const summary = preview?.resumen;
   const observedRows = preview?.filas.filter(row => row.estado !== 'VALIDO') ?? [];
   const reason = blockingReason(preview, material);
+  // Auditoría: Excel en español guarda los CSV con punto y coma; el formato pide comas.
+  const usesSemicolons = observedRows.some(row => row.texto?.includes(';'));
+  // Si el último archivo falló, la vista previa sigue siendo la del archivo anterior.
+  const shownFile = preview?.archivo ?? fileName;
 
   return (
     <section className="orders-import" aria-labelledby={titleId}>
@@ -98,13 +102,16 @@ export default function BulkImportPanel({ token, materials = [], onClose, onAdd,
             <FileUp size={18} aria-hidden="true" /> {fileName ? 'Cambiar archivo' : 'Seleccionar archivo'}
           </span>
           <span id={fileStatusId} className="orders-import__file-name">
-            {fileName ? <>Archivo cargado: <strong>{fileName}</strong></> : 'Aún no has cargado un archivo.'}
+            {preview || (fileName && !error) ? <>Archivo cargado: <strong>{shownFile}</strong></>
+              : fileName ? <>No se pudo cargar <strong>{fileName}</strong>.</> : 'Aún no has cargado un archivo.'}
           </span>
         </div>
       </div>
 
       {isLoading && <LoadingState>Leyendo archivo…</LoadingState>}
-      {error && <FeedbackMessage variant="error" title="No se pudo importar el archivo">{error}</FeedbackMessage>}
+      {error && <FeedbackMessage variant="error" title={fileName ? `No se pudo importar ${fileName}` : 'No se pudo importar el archivo'}>
+        {error}{preview && preview.archivo !== fileName ? ` Se mantiene la vista previa de ${preview.archivo}.` : ''}
+      </FeedbackMessage>}
 
       {preview && !hasClient && (
         <FeedbackMessage variant="warning" title="Falta seleccionar cliente">
@@ -156,6 +163,13 @@ export default function BulkImportPanel({ token, materials = [], onClose, onAdd,
             </select>
           </div>
         </div>
+
+        {usesSemicolons && (
+          <FeedbackMessage variant="warning" title="El archivo usa punto y coma (;)">
+            Separa los valores con comas, por ejemplo <code>R,3,800,600</code>. En Excel puedes guardar como
+            «CSV UTF-8 (delimitado por comas)» o corregir las filas abajo.
+          </FeedbackMessage>
+        )}
 
         {observedRows.length > 0 && (
           <fieldset className="orders-import__fixes" disabled={isLoading}>

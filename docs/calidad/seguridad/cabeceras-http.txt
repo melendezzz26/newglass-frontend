@@ -1,0 +1,46 @@
+### https://melendezzz26.github.io/newglass-frontend/
+
+HTTP/2 200 
+server: GitHub.com
+content-type: text/html; charset=utf-8
+last-modified: Tue, 15 Dec 2026 18:52:41 GMT
+access-control-allow-origin: *
+etag: "6b218c79-229"
+expires: Tue, 15 Dec 2026 21:09:00 GMT
+cache-control: max-age=600
+x-proxy-cache: MISS
+x-github-request-id: 0A54:13B75:2E5B2D:316D93:6B21AA13
+x-github-edge-region: iad
+accept-ranges: bytes
+age: 316
+date: Tue, 15 Dec 2026 21:04:16 GMT
+via: 1.1 varnish
+x-served-by: cache-iad-kcgs7200111-IAD
+x-cache: HIT
+x-cache-hits: 0
+x-timer: S1797368657.785003,VS0,VE9
+vary: Accept-Encoding
+x-fastly-request-id: 41ee04d4c0127a0bf59d6e0296ccc4c466109abe
+content-length: 553
+
+
+### https://newglass-api-staging-5f52e8e9b00c.herokuapp.com/health/live
+
+HTTP/2 200 
+content-security-policy: default-src 'self'; frame-ancestors 'none'; object-src 'none';
+content-type: application/json
+date: Tue, 15 Dec 2026 21:04:16 GMT
+nel: {"report_to":"heroku-nel","response_headers":["Via"],"max_age":3600,"success_fraction":0.01,"failure_fraction":0.1}
+referrer-policy: strict-origin-when-cross-origin
+report-to: {"group":"heroku-nel","endpoints":[{"url":"https://nel.heroku.com/reports?s=tcU1rD5%2B8wHrCUyth%2FRpZPP6EHcqFq8gNlPbXsgueug%3D\u0026sid=af571f24-03ee-46d1-9f90-ab9030c2c74c\u0026ts=1797368657"}],"max_age":3600}
+reporting-endpoints: heroku-nel="https://nel.heroku.com/reports?s=tcU1rD5%2B8wHrCUyth%2FRpZPP6EHcqFq8gNlPbXsgueug%3D&sid=af571f24-03ee-46d1-9f90-ab9030c2c74c&ts=1797368657"
+server: Heroku
+strict-transport-security: max-age=31536000; includeSubDomains
+vary: Origin
+via: 2.0 heroku-router
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-permitted-cross-domain-policies: none
+content-length: 15
+
+

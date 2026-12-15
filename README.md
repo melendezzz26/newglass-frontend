@@ -150,6 +150,192 @@ El inicio de sesión ya se migró a `src/features/authentication/` (HU-001).
 `src/pages/NuevoPedido.jsx`, sus estilos y sus imports permanecen en la ruta
 actual hasta que su responsable los migre con validación.
 
+## Atributos de calidad (ISO/IEC 25010 y 25023)
+
+La norma **ISO/IEC 25010** define *qué* características de calidad tiene un producto de software
+(nueve en su versión 2023) y la **ISO/IEC 25023** define *cómo medirlas* con métricas
+cuantitativas. Para NewGlass elegimos las cinco más importantes para un taller que usa la web
+desde varias computadoras y celulares: **desempeño, usabilidad, seguridad, fiabilidad y
+mantenibilidad**.
+
+Todas las pruebas se ejecutaron el **15/12/2026** contra el sistema publicado
+(web <https://melendezzz26.github.io/newglass-frontend/> y API en Heroku). Cada resultado tiene
+su captura y su archivo original en [`docs/calidad/`](docs/calidad/), para que cualquiera
+pueda abrirlo o repetir la prueba.
+
+| # | Atributo (ISO/IEC 25010) | Métrica (ISO/IEC 25023) | Herramienta | Meta | Resultado | Estado |
+|---|---|---|---|---|---|---|
+| 1 | Eficiencia de desempeño | Tiempo de respuesta (p95) con 100 usuarios simultáneos | Locust 2.48 | ≤ 1000 ms | **140 ms** (mediana 46 ms) | ✅ |
+| 1 | Eficiencia de desempeño | Capacidad: usuarios simultáneos atendidos | Locust | 100 | **100 usuarios, 87,8 peticiones/s** | ✅ |
+| 2 | Usabilidad (capacidad de interacción) | Accesibilidad (WCAG) en escritorio y móvil | Lighthouse 13 | ≥ 90 | **100 / 100** | ✅ |
+| 2 | Usabilidad | Satisfacción del usuario (SUS) | Cuestionario SUS | ≥ 68 | Plantilla lista, se aplica con usuarios reales | ⏳ |
+| 3 | Seguridad | Vulnerabilidades conocidas en dependencias | npm audit, pip-audit | 0 en producción | **0** (frontend y backend) | ✅ |
+| 3 | Seguridad | Cabeceras de protección en la API | curl | 5 / 5 | **5 / 5** | ✅ |
+| 3 | Seguridad | Hallazgos de análisis estático | bandit | 0 altos | **0 altos** (2 falsos positivos) | ✅ |
+| 4 | Fiabilidad | Tasa de fallas bajo carga | Locust | ≤ 1 % | **0,03 %** (2 de 7283) | ✅ |
+| 4 | Fiabilidad | Disponibilidad (consulta cada 5 s, ~10 min) | Sonda propia | ≥ 99 % | **100 %** web y API (116/116) | ✅ |
+| 5 | Mantenibilidad | Complejidad ciclomática promedio | radon | ≤ 10 | **4,1** (91 % de funciones ≤ 10) | ✅ |
+| 5 | Mantenibilidad | Índice de mantenibilidad promedio | radon | ≥ 20 (A) | **69 / 100** | ✅ |
+| 5 | Mantenibilidad | Cobertura de pruebas del backend | pytest-cov | ≥ 60 % | **62 %** (solo unitarias) | ✅ |
+| 5 | Mantenibilidad | Errores de estilo en el frontend | ESLint | 0 | **0 errores, 0 avisos** | ✅ |
+
+### 1. Eficiencia de desempeño — prueba de carga con Locust
+
+**Qué se midió:** cuántos usuarios a la vez soporta el sistema y qué tan rápido responde.
+**Cómo:** el script [`locustfile.py`](docs/calidad/desempeno/locustfile.py) simula dos tipos de
+usuario: un *visitante web* que abre la página y descarga sus archivos JS/CSS, y un *usuario de la
+API* que consulta el estado del backend y una ruta protegida (debe responder 401 sin sesión).
+La carga sube por escalones: 10 → 25 → 50 → 100 usuarios, 45 s cada uno (3 minutos en total).
+
+```bash
+pip install locust
+cd docs/calidad/desempeno
+locust -f locustfile.py --headless --html informe-locust.html --csv locust
+# o sin --headless para ver el panel en http://localhost:8089
+```
+
+Panel de Locust durante la prueba, con 100 usuarios conectados:
+
+![Estadísticas de Locust con 100 usuarios](docs/calidad/desempeno/locust-estadisticas.png)
+
+Gráficos de la prueba: peticiones por segundo, tiempos de respuesta (percentil 50 y 95) y
+número de usuarios en cada escalón:
+
+![Gráficos de Locust](docs/calidad/desempeno/locust-graficos.png)
+
+Informe final generado por Locust:
+
+![Informe de Locust](docs/calidad/desempeno/informe-locust.png)
+
+**Resultado:** 7283 peticiones en 3 minutos; mediana de 46 ms, percentil 95 de 140 ms y
+máximo de 679 ms. El tiempo de respuesta no creció al pasar de 10 a 100 usuarios (los picos de
+~400 ms coinciden con el momento en que entran los nuevos usuarios de cada escalón).
+
+**Archivos:** [informe HTML de Locust](docs/calidad/desempeno/informe-locust.html) ·
+[estadísticas CSV](docs/calidad/desempeno/locust_stats.csv) ·
+[historial segundo a segundo](docs/calidad/desempeno/locust_stats_history.csv) ·
+[fallas](docs/calidad/desempeno/locust_failures.csv)
+
+> La optimización de cortes no se incluyó en la carga: por diseño el servidor gratuito atiende
+> **una comparación a la vez** y las demás esperan en cola (ver restricciones del Project Charter).
+> Por eso la carga mide las rutas que sí usan muchos usuarios al mismo tiempo.
+
+### 2. Usabilidad — Lighthouse y cuestionario SUS
+
+**Qué se midió:** si la web es fácil de usar y accesible (contraste, etiquetas, tamaño de los
+botones, uso desde el celular). **Cómo:** Google Lighthouse sobre la página publicada, en modo
+escritorio y en modo móvil.
+
+```bash
+npx lighthouse https://melendezzz26.github.io/newglass-frontend/ --preset=desktop --output html
+npx lighthouse https://melendezzz26.github.io/newglass-frontend/ --output html   # móvil
+```
+
+| Modo | Rendimiento | Accesibilidad | Buenas prácticas | SEO | Primer contenido | Mayor contenido |
+|---|---|---|---|---|---|---|
+| Escritorio | 100 | 100 | 100 | 90 | 0,4 s | 0,6 s |
+| Móvil | 100 | 100 | 100 | 90 | 0,9 s | 0,9 s |
+
+Lighthouse en escritorio:
+
+![Lighthouse escritorio](docs/calidad/usabilidad/lighthouse-escritorio.png)
+
+Lighthouse en móvil:
+
+![Lighthouse móvil](docs/calidad/usabilidad/lighthouse-movil.png)
+
+La página evaluada, tal como la ve el usuario en computadora y en celular:
+
+| Escritorio | Celular |
+|---|---|
+| ![Login en escritorio](docs/calidad/usabilidad/pantalla-login-escritorio.png) | ![Login en celular](docs/calidad/usabilidad/pantalla-login-movil.png) |
+
+El SEO queda en 90 porque la página no tiene `meta description`; no afecta a los usuarios del
+taller. La satisfacción de los usuarios se mide con el
+[cuestionario SUS](docs/calidad/usabilidad/cuestionario-sus.md) (10 preguntas, meta ≥ 68), que se
+aplica a los operarios y supervisores reales después de usar el sistema.
+
+**Archivos:** [informe Lighthouse escritorio](docs/calidad/usabilidad/lighthouse-escritorio.report.html) ·
+[informe Lighthouse móvil](docs/calidad/usabilidad/lighthouse-movil.report.html) ·
+[JSON escritorio](docs/calidad/usabilidad/lighthouse-escritorio.report.json) ·
+[JSON móvil](docs/calidad/usabilidad/lighthouse-movil.report.json)
+
+### 3. Seguridad — dependencias, análisis estático y cabeceras
+
+**Qué se midió:** si las librerías tienen vulnerabilidades conocidas, si el código tiene
+patrones inseguros y si la API envía las cabeceras que protegen al navegador.
+
+```bash
+npm audit --omit=dev                        # frontend
+pip-audit -r requirements.txt               # backend
+bandit -r app                               # backend, análisis estático
+curl -sS -D - -o /dev/null <url>            # cabeceras HTTP
+```
+
+![Informe de seguridad](docs/calidad/seguridad/informe-seguridad.png)
+
+**Resultado:** 0 vulnerabilidades en las dependencias de producción (la única alerta de npm es
+de nivel bajo y está en una herramienta de desarrollo que no llega al navegador); 0 en los 39
+paquetes del backend; bandit no encontró problemas altos y sus dos avisos son falsos positivos
+explicados en el informe. La API envía las 5 cabeceras de protección. GitHub Pages no permite
+configurar cabeceras propias, por eso la web no las tiene; los datos sensibles siempre pasan por
+la API. La auditoría OWASP ZAP previa está en el repositorio del backend
+(`docs/seguridad/INFORME_SEGURIDAD_OWASP_ZAP.md`).
+
+**Archivos:** [informe HTML](docs/calidad/seguridad/informe-seguridad.html) ·
+[npm audit](docs/calidad/seguridad/npm-audit.json) ·
+[pip-audit](docs/calidad/seguridad/pip-audit-backend.json) ·
+[bandit](docs/calidad/seguridad/bandit-backend.json) ·
+[cabeceras](docs/calidad/seguridad/cabeceras-http.txt)
+
+### 4. Fiabilidad — tasa de fallas y disponibilidad
+
+**Qué se midió:** si el sistema sigue respondiendo bien bajo carga y si está disponible durante
+un periodo continuo. **Cómo:** la tasa de fallas sale de la prueba de Locust; la disponibilidad,
+de la sonda [`sonda_disponibilidad.py`](docs/calidad/fiabilidad/sonda_disponibilidad.py), que
+consulta la web y la API cada 5 segundos y guarda cada respuesta.
+
+```bash
+python docs/calidad/fiabilidad/sonda_disponibilidad.py 600 5   # 10 minutos, cada 5 s
+```
+
+![Disponibilidad de la web y la API](docs/calidad/fiabilidad/disponibilidad.png)
+
+**Resultado:** 116 de 116 consultas correctas en la web y 116 de 116 en la API (100 %), con una
+mediana de 45 ms y 40 ms. La primera consulta tarda más (~350 ms) porque abre la conexión
+segura. Bajo carga, solo 2 de 7283 peticiones fallaron (0,03 %): fueron cortes de conexión de
+la página de inicio, sin errores del servidor. Además, en cada cambio GitHub Actions ejecuta
+4120 pruebas del backend y 995 del frontend antes de publicar.
+
+**Archivos:** [muestras de disponibilidad (CSV)](docs/calidad/fiabilidad/disponibilidad.csv) ·
+[fallas bajo carga](docs/calidad/desempeno/locust_failures.csv)
+
+### 5. Mantenibilidad — complejidad, cobertura y estilo
+
+**Qué se midió:** qué tan fácil es entender, probar y cambiar el código.
+
+```bash
+radon cc app -s -a        # complejidad ciclomática (backend)
+radon mi app -s           # índice de mantenibilidad (backend)
+pytest tests/unit --cov=app --cov-report=html   # cobertura (backend)
+npx eslint .              # estilo y errores (frontend)
+```
+
+![Resumen de mantenibilidad](docs/calidad/mantenibilidad/informe-mantenibilidad.png)
+
+Distribución de la complejidad: el 79 % de las 1766 funciones del backend son simples (rango A):
+
+![Complejidad ciclomática](docs/calidad/mantenibilidad/complejidad-backend.png)
+
+Informe de cobertura de pytest-cov (62 % solo con pruebas unitarias):
+
+![Cobertura del backend](docs/calidad/mantenibilidad/cobertura-backend.png)
+
+**Archivos:** [informe HTML](docs/calidad/mantenibilidad/informe-mantenibilidad.html) ·
+[radon complejidad](docs/calidad/mantenibilidad/radon-complejidad-backend.txt) ·
+[radon índice](docs/calidad/mantenibilidad/radon-mantenibilidad-backend.txt) ·
+[ESLint](docs/calidad/mantenibilidad/eslint-frontend.json)
+
 ## Conexión con el backend
 
 El frontend llama a la API en `http://127.0.0.1:8000`. Para usar otra dirección,

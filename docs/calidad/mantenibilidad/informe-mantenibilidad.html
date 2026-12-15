@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang=es><meta charset=utf-8><title>Mantenibilidad NewGlass</title><style>
+body{font-family:system-ui,sans-serif;margin:32px;color:#191919;max-width:1200px}h1{font-size:26px}h2{font-size:19px;margin-top:28px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f4f6f8}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.kpi div{border:1px solid #ddd;border-radius:8px;padding:14px}.kpi b{font-size:28px;display:block}small{color:#666}</style>
+<h1>Mantenibilidad — evidencias medidas el 15/12/2026 (ISO/IEC 25010: mantenibilidad)</h1>
+<div class=kpi>
+<div><b>69.0 / 100</b>Índice de mantenibilidad promedio (radon MI)<br><small>236 de 247 archivos del backend en rango A (≥ 20)</small></div>
+<div><b>4.1</b>Complejidad ciclomática promedio (radon CC)<br><small>1766 funciones; 91% con complejidad ≤ 10 (A o B)</small></div>
+<div><b>62 %</b>Cobertura de código del backend<br><small>solo con las 2167 pruebas unitarias (pytest-cov); las de integración y API suben este valor</small></div>
+<div><b>0 errores · 0 avisos</b>ESLint en el frontend<br><small>274 archivos revisados</small></div>
+<div><b>995 / 995</b>pruebas del frontend que pasan<br><small>225 unitarias (node --test) + 770 de componentes (Vitest)</small></div>
+<div><b>4120 / 4120</b>pruebas del backend que pasan en CI<br><small>suite principal de GitHub Actions (30 omitidas), más suites separadas</small></div>
+</div>
+<h2>Funciones más complejas (candidatas a refactorizar)</h2><table><tr><th>Archivo</th><th>Función</th><th>Complejidad</th></tr><tr><td><code>app/modules/optimization/infrastructure/comparison_v2_uow.py</code></td><td>get</td><td>99 (F)</td></tr><tr><td><code>app/modules/optimization/infrastructure/sequential_runner.py</code></td><td>_events</td><td>91 (F)</td></tr><tr><td><code>app/modules/optimization/presentation/run_schemas.py</code></td><td>RunResponseV1</td><td>51 (F)</td></tr><tr><td><code>app/modules/optimization/presentation/run_schemas.py</code></td><td>coherent_result</td><td>50 (F)</td></tr><tr><td><code>app/modules/optimization/presentation/comparison_v2_schemas.py</code></td><td>ComparisonSummaryV2</td><td>46 (F)</td></tr></table>
+</html>

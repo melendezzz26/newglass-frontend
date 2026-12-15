@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,WEB página de inicio,CatchResponseError('respuesta inesperada 0'),2,2026-12-15T20:36:59Z,2026-12-15T20:39:28Z

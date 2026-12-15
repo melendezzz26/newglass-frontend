@@ -2,6 +2,7 @@ import { memo, useId, useMemo, useState } from 'react';
 import { containerKey, placementKey } from './optimizationModel';
 import { getGeometryBounds } from './visualizationGeometry';
 import { PlacementScene3D } from './PlacementScene3D';
+import { cutTooltip } from './cutTooltip';
 import { DEFAULT_YAW, placementColors } from './placementScene';
 import { placementMatchesGroup } from './materialGroups';
 import { InspectionViewport } from './InspectionViewport';
@@ -15,7 +16,7 @@ function Shape({ geometry }) {
   if (geometry.type === 'CIRCUNFERENCIA') return <circle r={geometry.radius_mm} />;
   return <polygon points={geometry.vertices_mm.map(p => p.join(',')).join(' ')} />;
 }
-const PlacedShape2D = memo(function PlacedShape2D({ snapshot, piece, container, selectionId, selected, onSelect }) {
+const PlacedShape2D = memo(function PlacedShape2D({ snapshot, piece, container, selectionId, selected, onSelect, separationMm }) {
   const bounds = getGeometryBounds(piece.geometria);
   const [color, edge] = placementColors(snapshot, piece);
   return <g data-placement={placementKey(piece)} data-selected={selected} className="first-fit-piece"
@@ -23,13 +24,13 @@ const PlacedShape2D = memo(function PlacedShape2D({ snapshot, piece, container, 
     style={{ fill: color, stroke: selected ? '#bb4b06' : edge,
       strokeWidth: selected ? Math.max(2, Math.min(container.material_width_mm, container.material_height_mm) * .003) : undefined }}
     transform={`translate(${piece.x_mm} ${piece.y_mm})`}>
-    <title>Pedido #{piece.id_pedido} · Pieza #{piece.id_pieza} · unidad {piece.unit_index} · rotación aplicada: {piece.rotation_deg}°</title>
+    <title>{cutTooltip(piece, snapshot, separationMm)} · rotación aplicada: {piece.rotation_deg}°</title>
     <g transform={`translate(${-bounds.minX} ${-bounds.minY})`}><Shape geometry={piece.geometria} /></g>
     <text x={bounds.width / 2} y={bounds.height / 2} textAnchor="middle" dominantBaseline="middle"
       style={{ fontSize: Math.min(60, bounds.height / 4, bounds.width / (String(piece.id_pieza).length + 1)) }}>#{piece.id_pieza}</text>
   </g>;
 });
-export function PlacementCanvas({ snapshot, placements, visualContext }) {
+export function PlacementCanvas({ snapshot, placements, visualContext, separationMm }) {
   const titleId = useId();
   const [chosen, setChosen] = useState('');
   const [chosenGroup, setChosenGroup] = useState('');
@@ -71,7 +72,7 @@ export function PlacementCanvas({ snapshot, placements, visualContext }) {
     <div className="piece-inspection-layout">
       <div className="piece-inspection-main">
     {view === 'raster' && canVisualize ? <RasterInspection key={group.id} snapshot={snapshot} group={group} placements={visible} visualContext={visualContext} />
-      : view === '3d' && canVisualize ? <PlacementScene3D snapshot={snapshot} container={container} placements={visible} scope={scope} selectedKey={selectedKey} onSelect={setSelectedKey} yaw={yaw} onYawChange={setYaw} zoom={zoom3d} onZoomChange={setZoom3d} camera={camera} onCameraChange={setCamera} /> : <>
+      : view === '3d' && canVisualize ? <PlacementScene3D snapshot={snapshot} container={container} placements={visible} scope={scope} selectedKey={selectedKey} onSelect={setSelectedKey} yaw={yaw} onYawChange={setYaw} zoom={zoom3d} onZoomChange={setZoom3d} camera={camera} onCameraChange={setCamera} separationMm={separationMm} /> : <>
     <InspectionViewport label="2D">
     <svg className="first-fit-sheet" viewBox={`0 0 ${container.material_width_mm} ${container.material_height_mm}`}
       preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Colocaciones en ${container.material_source.toLowerCase()} #${container.material_id}`}>
@@ -82,13 +83,23 @@ export function PlacementCanvas({ snapshot, placements, visualContext }) {
       {visible.map(p => {
         const selectionId = pieceSelectionKey(scope, p);
         return <PlacedShape2D key={placementKey(p)} snapshot={snapshot} piece={p} container={container}
-          selectionId={selectionId} selected={selectedKey === selectionId} onSelect={setSelectedKey} />;
+          selectionId={selectionId} selected={selectedKey === selectionId} onSelect={setSelectedKey} separationMm={separationMm} />;
       })}
+      {/* Líneas de corte en una capa aparte: contorno por donde pasa el disco, el diamante o el chorro de agua. */}
+      <g className="first-fit-cut-lines" aria-hidden="true" style={{ fill: 'none', stroke: '#d0342c', strokeDasharray: '12 6',
+        strokeWidth: Math.max(1.5, Math.min(container.material_width_mm, container.material_height_mm) * .0015), pointerEvents: 'none' }}>
+        {visible.map(p => {
+          const pieceBounds = getGeometryBounds(p.geometria);
+          return pieceBounds && <g key={placementKey(p)} data-cut-line="" transform={`translate(${p.x_mm - pieceBounds.minX} ${p.y_mm - pieceBounds.minY})`}>
+            <Shape geometry={p.geometria} /></g>;
+        })}
+      </g>
     </svg>
     </InspectionViewport>
     <details className="piece-visual-notes"><summary>Leyenda y precisión del patrón</summary>
       <ul className="cut-area-legend" aria-label="Leyenda de aprovechamiento">
         <li>Piezas colocadas: colores por pieza</li><li>Verde: retazo reutilizable calculado</li>
+        <li>Línea roja discontinua: línea de corte{separationMm !== undefined && separationMm !== null ? ` (separación entre piezas: ${separationMm} mm)` : ''}. Pasa el mouse sobre una pieza para ver sus medidas y la separación.</li>
         <li>Rosado rayado: merma no reutilizable (ubicación aproximada)</li>
       </ul>
       <p>El retazo verde corresponde a la región calculada y guardada. La merma se informa por su área exacta;

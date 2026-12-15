@@ -2,19 +2,8 @@ import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPlacementScene, clampYaw, DEFAULT_YAW, extrudedSides, projectPoint, projectedPath } from './placementScene';
 import './PlacementScene3D.css';
 import { ZoomControls } from './InspectionViewport';
-import { getGeometryBounds } from './visualizationGeometry';
+import { cutTooltip, pieceDimensions } from './cutTooltip';
 import { pieceSelectionKey } from './pieceInspectionModel';
-
-function pieceDimensions(placement, snapshot) {
-  const unit = snapshot.groups.flatMap(group => group.units ?? []).find(unit => unit.id_pedido === placement.id_pedido && unit.id_pieza === placement.id_pieza && unit.unit_index === placement.unit_index);
-  const orderPiece = snapshot.orders?.find(order => order.id_pedido === placement.id_pedido)?.piezas?.find(piece => piece.id_pieza === placement.id_pieza);
-  const geometry = unit?.geometria || orderPiece?.geometria || placement.geometria;
-  const bounds = getGeometryBounds(geometry);
-  if (!bounds) return '';
-  const format = value => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(value);
-  return geometry.type === 'CIRCUNFERENCIA' ? `Diámetro ${format(bounds.width)} mm`
-    : `${geometry.type === 'POLIGONO_CONVEXO' ? 'Ancho × alto: ' : ''}${format(bounds.width)} × ${format(bounds.height)} mm`;
-}
 
 const SURFACE = 18;
 const PIECE_TOP = 25;
@@ -27,16 +16,22 @@ function Dimension({ start, end, label, scene, yaw, camera }) {
   </g>;
 }
 
-const ProjectedPiece3D = memo(function ProjectedPiece3D({ piece, snapshot, scene, yaw, camera, selectionId, selected, showAllLabels, onSelect }) {
+const CUT_LINE = '#d0342c';
+
+const ProjectedPiece3D = memo(function ProjectedPiece3D({ piece, snapshot, scene, yaw, camera, selectionId, selected, showAllLabels, onSelect, separationMm }) {
   const center = piece.points.reduce(([x, y], point) =>
     [x + point[0] / piece.points.length, y + point[1] / piece.points.length], [0, 0]);
   const anchor = selected || showAllLabels ? projectPoint(center, PIECE_TOP, scene, yaw, camera) : null;
   return <g data-piece-3d={piece.key} data-selected={selected}
     className="placement-3d-piece"
     onClick={event => { event.stopPropagation(); onSelect(selectionId); }}>
+    <title>{cutTooltip(piece.placement, snapshot, separationMm)}</title>
     {extrudedSides(piece.points, SURFACE, PIECE_TOP, scene, yaw, camera).map(side => <path key={side.key} d={side.path} fill={piece.edge} />)}
     <path className="placement-3d-piece-surface" d={projectedPath(piece.points, PIECE_TOP, scene, yaw, camera)}
       fill={piece.color} stroke={selected ? '#b64c0c' : piece.edge} strokeWidth={selected ? 9 : 2} />
+    {/* Línea de corte: el contorno por donde pasa el disco, el diamante o el chorro de agua. */}
+    <path className="placement-3d-cut-line" d={projectedPath(piece.points, PIECE_TOP, scene, yaw, camera)}
+      fill="none" stroke={CUT_LINE} strokeWidth="3" strokeDasharray="14 8" pointerEvents="none" />
     {anchor && <text className="placement-3d-piece-label" x={anchor.x} y={anchor.y}
       textAnchor="middle" dominantBaseline="middle">
       <tspan x={anchor.x}>#{piece.placement.id_pieza}{selected ? ` · u.${piece.placement.unit_index}` : ''}</tspan>
@@ -45,7 +40,7 @@ const ProjectedPiece3D = memo(function ProjectedPiece3D({ piece, snapshot, scene
   </g>;
 });
 
-export function PlacementScene3D({ snapshot, container, placements, scope = {}, selectedKey = null, onSelect = () => {}, yaw, onYawChange, zoom = 1, onZoomChange = () => {}, camera = { elevation: 48, panX: 0, panY: 0 }, onCameraChange = () => {} }) {
+export function PlacementScene3D({ snapshot, container, placements, scope = {}, selectedKey = null, onSelect = () => {}, yaw, onYawChange, zoom = 1, onZoomChange = () => {}, camera = { elevation: 48, panX: 0, panY: 0 }, onCameraChange = () => {}, separationMm }) {
   const id = useId();
   const drag = useRef(null);
   const suppressSelectionAfterDrag = useRef(false);
@@ -154,7 +149,7 @@ export function PlacementScene3D({ snapshot, container, placements, scope = {}, 
         {sorted.map(piece => {
           const selectionId = pieceSelectionKey(scope, piece.placement);
           return <ProjectedPiece3D key={piece.key} piece={piece} snapshot={snapshot} scene={scene} yaw={yaw} camera={camera}
-            selectionId={selectionId} selected={selectedKey === selectionId} showAllLabels={showAllLabels}
+            selectionId={selectionId} selected={selectedKey === selectionId} showAllLabels={showAllLabels} separationMm={separationMm}
             onSelect={key => { if (!suppressSelectionAfterDrag.current) onSelect(key); }} />;
         })}
         <g aria-hidden="true">{axes.map(([label, end, color]) => <g key={label}>

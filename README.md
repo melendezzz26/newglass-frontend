@@ -121,6 +121,16 @@ comerciales. El gate de E2E falla ante omisiones críticas y conserva reportes
 en `test-results/e2e-phases/` y `playwright-report/e2e-phases/`.
 No se deshabilitan esos controles para conseguir un resultado verde.
 
+### Reportes de pruebas
+
+`npm run test:report -- <tipo>` (`unitarias`, `componentes`, `lint` o `e2e`)
+ejecuta la suite y guarda en `tests/reportes/<tipo>/` un reporte Markdown, JSON y
+PDF con los números reales del ejecutor. La guía completa está en
+[tests/README.md](tests/README.md), junto con las
+[fichas E2E](tests/e2e/docs/README.md) y la
+[matriz de casos de prueba](tests/casos-de-prueba/README.md). Las pruebas del
+backend, incluidas carga y estrés, están en `newglass-backend/tests/`.
+
 La [evidencia histórica HU-007](https://github.com/melendezzz26/optimizador-vidrio/blob/137f2ccd7a542c73e99fd40a792287595cdcd9c8/docs/evidence/sprint-01/HU-007/t01-t02-pruebas-frontend.md)
 sigue disponible; el flujo actual de E2E es más amplio que esa entrega inicial.
 

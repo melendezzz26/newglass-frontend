@@ -56,7 +56,7 @@ test('valida documento y teléfono cerca de cada campo', () => {
   fireEvent.change(screen.getByLabelText('Teléfono / celular'), { target: { value: '123' } });
   fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
   expect(screen.getByText('El DNI debe contener exactamente 8 dígitos.')).toBeVisible();
-  expect(screen.getByText('El teléfono/celular debe contener exactamente 9 dígitos.')).toBeVisible();
+  expect(screen.getByText('El celular debe contener exactamente 9 dígitos.')).toBeVisible();
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -180,4 +180,52 @@ test('al corregir el formulario desaparece el error anterior del servidor', asyn
   await screen.findByText(/Ya existe un cliente/);
   fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '71234568' } });
   expect(screen.queryByText(/Ya existe un cliente/)).not.toBeInTheDocument();
+});
+
+test('RUC con dígito verificador incorrecto y celular que no empieza con 9 se rechazan', () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
+  fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: 'Empresa' } });
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'RUC' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '20123456789' } });
+  fireEvent.change(screen.getByLabelText('Teléfono / celular'), { target: { value: '812345678' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar y seleccionar' }));
+  expect(screen.getByText(/dígito verificador de SUNAT/)).toBeVisible();
+  expect(screen.getByText('El celular debe empezar con 9.')).toBeVisible();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('autocompleta el nombre con SUNAT y avisa si la consulta no está activada', async () => {
+  fetch.mockResolvedValueOnce(response({ nombre_razon_social: 'EMPRESA PRUEBA SAC', estado: 'ACTIVO', condicion: 'HABIDO' }));
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Registrar nuevo cliente' }));
+  fireEvent.change(screen.getByLabelText('Tipo de documento'), { target: { value: 'RUC' } });
+  fireEvent.change(screen.getByLabelText('Número de documento'), { target: { value: '20000000001' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Buscar nombre en SUNAT' }));
+  expect(await screen.findByDisplayValue('EMPRESA PRUEBA SAC')).toBeVisible();
+  expect(fetch.mock.calls[0][0]).toContain('/api/clients/lookup?tipo_documento=RUC&numero_documento=20000000001');
+  expect(screen.getByText(/ACTIVO \/ HABIDO/)).toBeVisible();
+  fetch.mockResolvedValueOnce(response({ detail: 'x' }, 503));
+  fireEvent.click(screen.getByRole('button', { name: 'Buscar nombre en SUNAT' }));
+  expect(await screen.findByText(/todavía no está activada/)).toBeVisible();
+});
+
+test('edita nombre y celular del cliente seleccionado sin tocar el documento', async () => {
+  render(<Harness />);
+  fireEvent.change(screen.getByLabelText('Nombre del cliente'), { target: { value: 'Vidrios' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Buscar', exact: true }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Seleccionar Vidrios Norte' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Editar datos' }));
+  expect(screen.queryByLabelText('Número de documento')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Nombre o razón social'), { target: { value: 'Vidrios Norte SAC' } });
+  fireEvent.change(screen.getByLabelText('Teléfono / celular'), { target: { value: '912345678' } });
+  fetch.mockResolvedValueOnce(response({ ...client, nombre_razon_social: 'Vidrios Norte SAC', telefono: '912345678' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+  expect(await screen.findByText('Datos del cliente actualizados.')).toBeVisible();
+  const [url, init] = fetch.mock.calls.at(-1);
+  expect(url).toMatch(/\/api\/clients\/41$/);
+  expect(init.method).toBe('PATCH');
+  expect(JSON.parse(init.body)).toEqual({ nombre_razon_social: 'Vidrios Norte SAC', telefono: '912345678' });
+  expect(screen.getByText('Vidrios Norte SAC')).toBeVisible();
+  expect(screen.getByText(/Cel\. 912345678/)).toBeVisible();
 });

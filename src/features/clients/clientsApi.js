@@ -9,10 +9,10 @@ const STATUS_MESSAGES = {
   422: 'Revisa los datos del cliente e inténtalo de nuevo.',
 };
 
-async function request({ method = 'GET', body, params, signal, token } = {}) {
+async function request({ method = 'GET', body, params, signal, token, path = '', statusMessages = STATUS_MESSAGES, isValid } = {}) {
   let result;
   try {
-    result = await fetchWithTimeout(`${API_URL}/api/clients${params ? `?${params}` : ''}`, {
+    result = await fetchWithTimeout(`${API_URL}/api/clients${path}${params ? `?${params}` : ''}`, {
       method, signal,
       headers: { Authorization: `Bearer ${token ?? getAccessToken()}`,
         ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -26,12 +26,12 @@ async function request({ method = 'GET', body, params, signal, token } = {}) {
   if (!response.ok) {
     // Solo el 422 muestra el texto del backend; el resto usa los textos de esta feature.
     const error = new Error(messageForResponse(response.status, data, {
-      statusMessages: STATUS_MESSAGES, preferDetail: false,
+      statusMessages, preferDetail: false,
     }));
     error.status = response.status;
     throw error;
   }
-  if (method === 'GET' ? !Array.isArray(data) : response.status !== 201 || !Number.isInteger(data?.id_cliente)) {
+  if (isValid ? !isValid(data, response) : method === 'GET' ? !Array.isArray(data) : response.status !== 201 || !Number.isInteger(data?.id_cliente)) {
     throw new Error(UNEXPECTED_RESPONSE_MESSAGE);
   }
   return data;
@@ -42,3 +42,23 @@ export const searchClients = (value, mode, options) => request({
 });
 export const createClient = (body, options) => request({ ...options, method: 'POST', body });
 export const listClients = ({ signal, token } = {}) => request({ signal, token });
+
+// Corrige el nombre o el teléfono. El tipo y el número de documento no se cambian nunca.
+export const updateClient = (id, body, options) => request({
+  ...options, method: 'PATCH', body, path: `/${id}`,
+  statusMessages: { ...STATUS_MESSAGES, 404: 'Ese cliente ya no existe. Búscalo otra vez.' },
+  isValid: (data) => Number.isInteger(data?.id_cliente),
+});
+
+// Consulta el nombre en RENIEC (DNI) o SUNAT (RUC) a través del backend.
+export const lookupDocument = (documentType, documentNumber, options) => request({
+  ...options, path: '/lookup',
+  params: new URLSearchParams({ tipo_documento: documentType, numero_documento: documentNumber }),
+  statusMessages: {
+    ...STATUS_MESSAGES,
+    404: `No se encontró ese ${documentType} en ${documentType === 'RUC' ? 'SUNAT' : 'RENIEC'}. Revisa el número o escribe el nombre a mano.`,
+    502: 'RENIEC/SUNAT no respondió. Escribe el nombre a mano o inténtalo luego.',
+    503: 'La consulta a RENIEC/SUNAT todavía no está activada. Escribe el nombre a mano.',
+  },
+  isValid: (data) => typeof data?.nombre_razon_social === 'string',
+});

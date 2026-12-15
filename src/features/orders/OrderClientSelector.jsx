@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Search, UserPlus } from 'lucide-react';
-import { createClient, searchClients } from '../clients/clientsApi';
+import { Check, Pencil, Search, UserPlus } from 'lucide-react';
+import { createClient, lookupDocument, searchClients, updateClient } from '../clients/clientsApi';
+import { documentError, phoneError } from '../clients/clientValidation';
 import { EmptyState, FeedbackMessage, LoadingState } from '../../shared/components/feedback';
 import '../../shared/components/ui.css';
 import './OrderClientSelector.css';
@@ -29,6 +30,8 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
   const [fieldErrors, setFieldErrors] = useState({});
   // Auditoría: con un documento repetido, ofrecer buscar ese cliente en vez de dejar al usuario sin salida.
   const [duplicateDocument, setDuplicateDocument] = useState('');
+  // Edición: como en los sistemas de facturación, el documento queda fijo y solo se corrigen nombre y celular.
+  const [editing, setEditing] = useState(null);
   const controller = useRef(null);
   const searchInput = useRef(null);
   const selected = useRef(null);
@@ -90,10 +93,12 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
     // Antes el formulario no hacía nada si faltaba el nombre; ahora lo explica junto al campo.
     if (!draft.nombre_razon_social.trim()) errors.nombre_razon_social = 'Ingresa el nombre o la razón social.';
     if (!draft.tipo_documento) errors.tipo_documento = 'Selecciona DNI o RUC.';
-    if (draft.tipo_documento && !(draft.tipo_documento === 'DNI' ? /^[0-9]{8}$/ : /^[0-9]{11}$/).test(draft.numero_documento.trim())) {
-      errors.numero_documento = `El ${draft.tipo_documento} debe contener exactamente ${draft.tipo_documento === 'DNI' ? 8 : 11} dígitos.`;
+    if (draft.tipo_documento) {
+      const documentMessage = documentError(draft.tipo_documento, draft.numero_documento.trim());
+      if (documentMessage) errors.numero_documento = documentMessage;
     }
-    if (draft.telefono.trim() && !/^[0-9]{9}$/.test(draft.telefono.trim())) errors.telefono = 'El teléfono/celular debe contener exactamente 9 dígitos.';
+    const phoneMessage = phoneError(draft.telefono.trim());
+    if (phoneMessage) errors.telefono = phoneMessage;
     setFieldErrors(errors);
     if (Object.keys(errors).length) return;
     setBusy(true);
@@ -112,6 +117,52 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
     } finally { setBusy(false); }
   };
 
+  const autocomplete = async () => {
+    const number = draft.numero_documento.trim();
+    const message = documentError(draft.tipo_documento, number);
+    if (message) { setFieldErrors({ ...fieldErrors, numero_documento: message }); return; }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    controller.current = new AbortController();
+    try {
+      const found = await lookupDocument(draft.tipo_documento, number, { token, signal: controller.current.signal });
+      setDraft((current) => ({ ...current, nombre_razon_social: found.nombre_razon_social }));
+      const status = [found.estado, found.condicion].filter(Boolean).join(' / ');
+      setNotice(`Nombre obtenido de ${draft.tipo_documento === 'RUC' ? 'SUNAT' : 'RENIEC'}${status ? ` (${status})` : ''}. Revísalo antes de registrar.`);
+    } catch (failure) {
+      if (failure.name !== 'AbortError') setError(failure.message);
+    } finally { setBusy(false); }
+  };
+
+  const saveEdit = async (event) => {
+    event.preventDefault();
+    if (busy || disabled) return;
+    const name = editing.nombre_razon_social.trim();
+    const phone = editing.telefono.trim();
+    const errors = {};
+    if (!name) errors.edit_nombre = 'Ingresa el nombre o la razón social.';
+    const phoneMessage = phoneError(phone);
+    if (phoneMessage) errors.edit_telefono = phoneMessage;
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
+    const body = {};
+    if (name !== value.nombre_razon_social) body.nombre_razon_social = name;
+    if ((phone || null) !== (value.telefono || null)) body.telefono = phone || null;
+    if (!Object.keys(body).length) { setEditing(null); return; }
+    setBusy(true);
+    setError('');
+    controller.current = new AbortController();
+    try {
+      const updated = await updateClient(value.id_cliente, body, { token, signal: controller.current.signal });
+      onChange(updated);
+      setEditing(null);
+      setNotice('Datos del cliente actualizados.');
+    } catch (failure) {
+      if (failure.name !== 'AbortError') setError(failure.message);
+    } finally { setBusy(false); }
+  };
+
   return (
     <section className="orders-section order-client ng-ui" aria-labelledby="order-client-title">
       <h2 id="order-client-title">Cliente</h2>
@@ -123,13 +174,51 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
         </button>
       )}
       {notice && <FeedbackMessage variant="success">{notice}</FeedbackMessage>}
-      {value ? (
+      {value && editing ? (
+        <form onSubmit={saveEdit} aria-label="Editar datos del cliente" noValidate>
+          <h3>Editar datos del cliente</h3>
+          <p className="orders-section__description">{documentLabel(value)}. El documento no se puede cambiar; si está mal, registra un cliente nuevo.</p>
+          <div className="ng-field-grid">
+            <div className="ng-field">
+              <label htmlFor="client-edit-nombre">Nombre o razón social</label>
+              <input id="client-edit-nombre" className="ng-control" value={editing.nombre_razon_social} maxLength={150}
+                disabled={disabled || busy} aria-invalid={!!fieldErrors.edit_nombre}
+                aria-describedby={fieldErrors.edit_nombre ? 'client-edit-nombre-error' : undefined}
+                onChange={(event) => { setEditing({ ...editing, nombre_razon_social: event.target.value }); setFieldErrors({}); }} />
+              {fieldErrors.edit_nombre && <p id="client-edit-nombre-error" role="alert">{fieldErrors.edit_nombre}</p>}
+            </div>
+            <div className="ng-field">
+              <label htmlFor="client-edit-telefono">Teléfono / celular</label>
+              <input id="client-edit-telefono" className="ng-control" type="tel" inputMode="numeric" pattern="[0-9]*" maxLength={9}
+                value={editing.telefono} disabled={disabled || busy} aria-invalid={!!fieldErrors.edit_telefono}
+                aria-describedby={fieldErrors.edit_telefono ? 'client-edit-telefono-error' : undefined}
+                onChange={(event) => {
+                  const typed = event.target.value;
+                  const next = onlyDigits(typed);
+                  setEditing({ ...editing, telefono: next });
+                  setFieldErrors(next !== typed ? { edit_telefono: DIGITS_ONLY_MESSAGE.telefono } : {});
+                }} />
+              {fieldErrors.edit_telefono && <p id="client-edit-telefono-error" role="alert">{fieldErrors.edit_telefono}</p>}
+            </div>
+          </div>
+          <div className="ng-action-bar">
+            <button type="button" className="ng-button" disabled={busy} onClick={() => { setEditing(null); setFieldErrors({}); setError(''); }}>Cancelar</button>
+            <button className="ng-button ng-button--primary" disabled={disabled || busy} aria-busy={busy}>
+              {busy ? 'Guardando…' : 'Guardar cambios'}
+            </button>
+          </div>
+        </form>
+      ) : value ? (
         <div className="order-client__selected" ref={selected} tabIndex={-1} aria-label="Cliente seleccionado">
           <div>
             <p><Check size={18} aria-hidden="true" /> Cliente seleccionado</p>
             <strong>{value.nombre_razon_social}</strong>
-            <p>{documentLabel(value)} · {value.estado ? 'Activo' : 'Inactivo'}</p>
+            <p>{documentLabel(value)}{value.telefono ? ` · Cel. ${value.telefono}` : ''} · {value.estado ? 'Activo' : 'Inactivo'}</p>
           </div>
+          <button type="button" className="ng-button" disabled={disabled || busy} onClick={() => {
+            setEditing({ nombre_razon_social: value.nombre_razon_social ?? '', telefono: value.telefono ?? '' });
+            setNotice(''); setError(''); setFieldErrors({});
+          }}><Pencil size={16} aria-hidden="true" /> Editar datos</button>
           <button type="button" className="ng-button" disabled={disabled || busy} onClick={() => {
             choose(null);
             requestAnimationFrame(() => searchInput.current?.focus());
@@ -164,6 +253,11 @@ export default function OrderClientSelector({ value, onChange, disabled, token }
                     setFieldErrors({ ...fieldErrors, [key]: numeric && next !== typed ? DIGITS_ONLY_MESSAGE[key] : '' });
                   }} />}
                 {fieldErrors[key] && <p id={`client-${key}-error`} role="alert">{fieldErrors[key]}</p>}
+                {key === 'numero_documento' && draft.tipo_documento && (
+                  <button type="button" className="ng-button" disabled={disabled || busy || !draft.numero_documento.trim()} onClick={autocomplete}>
+                    Buscar nombre en {draft.tipo_documento === 'RUC' ? 'SUNAT' : 'RENIEC'}
+                  </button>
+                )}
               </div>
             ))}
           </div>

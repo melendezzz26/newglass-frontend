@@ -356,3 +356,16 @@ solo acepta peticiones desde `http://localhost:5173` y `http://127.0.0.1:5173`.
 Consultar la [guía de desarrollo](../CONTRIBUTING.md), las
 [convenciones de features](src/features/README.md) y los
 [límites de shared](src/shared/README.md).
+
+## Versión evaluada y licencia
+
+La versión entregada para evaluación queda fijada con la release etiquetada
+[`v1.0.0`](https://github.com/melendezzz26/newglass-frontend/releases/tag/v1.0.0), que apunta a un
+commit concreto de `main`. El backend tiene su propia release
+[`v1.0.0`](https://github.com/melendezzz26/newglass-backend/releases/tag/v1.0.0).
+
+- **Código:** licencia [MIT](LICENSE).
+- **Datos y evidencia** (`docs/calidad/`, `docs/evidence/`, `tests/casos-de-prueba/`, `tests/reportes/`):
+  [CC BY 4.0](LICENSE-DATA.md).
+
+Autores: Fabricio Meléndez, Andro Quispe Cecías, Luis Ibáñez y Fabricio Aguilar.

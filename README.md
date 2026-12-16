@@ -303,21 +303,22 @@ la API. La auditoría OWASP ZAP previa está en el repositorio del backend
 **Qué se midió:** si el sistema sigue respondiendo bien bajo carga y si está disponible durante
 un periodo continuo. **Cómo:** la tasa de fallas sale de la prueba de Locust; la disponibilidad,
 de la sonda [`sonda_disponibilidad.py`](docs/calidad/fiabilidad/sonda_disponibilidad.py), que
-consulta la web y la API cada 5 segundos y guarda cada respuesta.
+consulta la web y la API cada 10 segundos durante 30 minutos y guarda cada respuesta.
 
 ```bash
-python docs/calidad/fiabilidad/sonda_disponibilidad.py 600 5   # 10 minutos, cada 5 s
+python docs/calidad/fiabilidad/sonda_disponibilidad.py 1800 10   # 30 minutos, cada 10 s
 ```
 
 ![Disponibilidad de la web y la API](docs/calidad/fiabilidad/disponibilidad.png)
 
-**Resultado:** 116 de 116 consultas correctas en la web y 116 de 116 en la API (100 %), con una
-mediana de 45 ms y 40 ms. La primera consulta tarda más (~350 ms) porque abre la conexión
-segura. Bajo carga, solo 2 de 7283 peticiones fallaron (0,03 %): fueron cortes de conexión de
+**Resultado (16/12/2026, 00:44 a 01:14, ejecutada por Andro Quispe Cecías):** 178 de 178
+consultas correctas en la web y 178 de 178 en la API (100 %), con una mediana de 16 ms y 109 ms.
+La primera consulta tarda más (~600 a 800 ms) porque abre la conexión segura. Bajo carga, solo 2 de 7283 peticiones fallaron (0,03 %): fueron cortes de conexión de
 la página de inicio, sin errores del servidor. Además, en cada cambio GitHub Actions ejecuta
 4120 pruebas del backend y 995 del frontend antes de publicar.
 
 **Archivos:** [muestras de disponibilidad (CSV)](docs/calidad/fiabilidad/disponibilidad.csv) ·
+[captura de la terminal](docs/calidad/fiabilidad/disponibilidad-terminal.png) ·
 [fallas bajo carga](docs/calidad/desempeno/locust_failures.csv)
 
 ### 5. Mantenibilidad — complejidad, cobertura y estilo

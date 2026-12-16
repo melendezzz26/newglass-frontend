@@ -137,6 +137,19 @@ test('distributed V2 displays a queued work, polls once per cycle and retains ow
   expect(screen.queryByText('#43')).not.toBeInTheDocument();
 });
 
+test('distributed V2 shows the illustrative calculation only on the engine in progress', async () => {
+  const { apiV2 } = setupV2({ active: true, distributed: true });
+  apiV2.progress.mockImplementation(async (id) => ({ state: 'RUNNING', cancellation: 'NONE', job_id: id,
+    current_engine: { execution_id: comparisonV2.completed.executions[0].execution_id, method: comparisonV2.completed.executions[0].method },
+    events: [], version: 1, poll_after_ms: 1000, next_sequence: 0, has_more: false }));
+  await startV2();
+  expect(await screen.findByRole('region', { name: /Cálculo en curso de/ })).toBeInTheDocument();
+  expect(screen.getByText(/Vista ilustrativa mientras el servidor calcula/)).toBeInTheDocument();
+  expect(screen.getAllByText('En cola: este motor calcula cuando termine el que está en curso.').length)
+    .toBe(comparisonV2.completed.executions.length - 1);
+  expect(apiV2.manifest).not.toHaveBeenCalled();
+});
+
 test('a 410 visual stream switches to persisted snapshots without retrying the visual stream', async () => {
   const { apiV2 } = setupV2({ active: true });
   apiV2.observe.mockRejectedValue(Object.assign(new Error('Visual no disponible'), { status: 410 }));

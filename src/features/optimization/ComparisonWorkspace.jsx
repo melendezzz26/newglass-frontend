@@ -22,6 +22,7 @@ import { MaterialTrace, InventoryReceipt } from './MaterialTrace';
 import { CutSeparation } from './CutSeparation';
 import { UnplacedSummary } from './UnplacedSummary';
 import { CompactComparisonTable } from './CompactComparisonTable';
+import { CalculationPreview } from './CalculationPreview';
 import { areaForOperator, percentageForOperator } from './comparisonResultModel';
 import './ComparisonWorkspace.css';
 
@@ -121,7 +122,7 @@ function liveSnapshot(comparison, live) {
     groups: [...groups.values()], materials_used: live?.materials ?? [], residual_regions: [] });
 }
 
-function EnginePanel({ comparison, execution, visual: supplied, live, result, api, onSessionExpired, patternAnchor, distributed }) {
+function EnginePanel({ comparison, execution, visual: supplied, live, result, api, onSessionExpired, patternAnchor, distributed, activeEngine }) {
   const visual = supplied ?? { descriptors: {}, current: null, order: [], processed: 0 };
   const [presented, setPresented] = useState(0), [inspection, setInspection] = useState(null), [paused, setPaused] = useState(null);
   const masks = Object.values(visual.descriptors).filter(m => m.kind === 'PIECE' && Number(m.rotation_deg) === 0);
@@ -162,6 +163,9 @@ function EnginePanel({ comparison, execution, visual: supplied, live, result, ap
   const search = visual.searchProgress;
   const fallback = beamFallbackSummary(execution.diagnostic);
   const cancelled = execution.diagnostic?.termination_reason === 'CANCELLED';
+  // El worker separado no publica giros en vivo: mientras calcula se muestra la vista ilustrativa.
+  const previewing = distributed && !result && !comparison.terminal && execution.status === 'EN_EJECUCION'
+    && execution.outcome !== 'FAILED' && !cancelled;
   return <section className="comparison-engine" aria-label={`Ejecución ${methodName(execution.method)}`}>
     <header><div><span className="comparison-eyebrow">Motor {execution.method}</span><h2>{methodName(execution.method)}</h2></div>
       <span className={`comparison-status ${cancelled ? 'is-cancelled' : execution.status === 'FALLIDA' || execution.outcome === 'FAILED' ? 'is-failed' : ''}`}>{executionStatus(execution)}</span></header>
@@ -172,6 +176,10 @@ function EnginePanel({ comparison, execution, visual: supplied, live, result, ap
     {execution.diagnostic && <details><summary>Detalles del método</summary><code>{execution.diagnostic.origin} · {execution.diagnostic.termination_reason}</code>{fallback && <p>{fallback}</p>}</details>}
     {(!distributed || result) && execution.status !== 'FALLIDA' && execution.outcome !== 'FAILED' && <div className="comparison-progress"><p role="status">{placed} / {execution.total_units} piezas colocadas · {processed} procesadas</p>
       <progress aria-label={`Piezas colocadas por ${methodName(execution.method)}`} value={placed} max={execution.total_units} /></div>}
+    {previewing ? activeEngine === execution.execution_id
+      ? <CalculationPreview pieces={comparison.requested_pieces} step={comparison.configuration?.paso_angular_grados} method={methodName(execution.method)} />
+      : <p role="status">{activeEngine ? 'En cola: este motor calcula cuando termine el que está en curso.' : 'Preparando el cálculo…'}</p>
+    : <>
     <ol className="comparison-phases" aria-label="Fases del motor">{PHASES.map((label, index) => <li key={label}>
       <button type="button" aria-current={phase === index ? 'step' : undefined} disabled={!available[index] && index !== 0}
         onClick={() => { setInspection(index); setPaused(null); }}><span>{index + 1}</span>{label}</button>
@@ -210,7 +218,7 @@ function EnginePanel({ comparison, execution, visual: supplied, live, result, ap
         </div>
         <UnplacedSummary units={result.unplaced_units} />
         <MaterialTrace result={result} requested={comparison.requested_pieces} confirmed={comparison.confirmed} /></>}
-    </div>
+    </div></>}
   </section>;
 }
 
@@ -402,7 +410,8 @@ function ComparisonView({ state, flow, api, apiV2, execute, canConfirm, onSessio
         aria-label={methodName(execution.method)} aria-labelledby={`${id}-tab-${execution.method}`} hidden={activeTab !== execution.method}>
         <EnginePanel comparison={current} execution={execution} visual={state.visuals[execution.execution_id]} live={state.live[execution.execution_id]}
           result={state.results[execution.execution_id]?.result} api={activeApi} onSessionExpired={onSessionExpired}
-          patternAnchor={`${id}-pattern-${execution.method}`} distributed={distributedV2} />
+          patternAnchor={`${id}-pattern-${execution.method}`} distributed={distributedV2}
+          activeEngine={state.progress?.current_engine?.execution_id} />
       </div>)}
       <section className="comparison-panel comparison-results" role="tabpanel" id={`${id}-panel-comparison`} aria-labelledby={`${id}-tab-comparison`} hidden={activeTab !== 'comparison'}>
         <h2>Comparación de resultados</h2><p>Los {current.executions.length} motores usaron la misma solicitud, configuración e inventario inicial.{current.profile === 'comparison-v2' ? ' Las métricas no se ordenan ni recomiendan un motor.' : ' La elección es tuya.'}</p>

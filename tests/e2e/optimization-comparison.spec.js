@@ -339,8 +339,8 @@ test('TA-043 B06 smoke: API publica seis motores, recuperacion y compatibilidad 
   const allBefore = await allInventory();
   const created = await page.request.post(`${api}/api/orders`, { headers: data.headers, data: { id_cliente: 41, piezas: [
     { ...data.materials[0], tipo_forma: 'RECTANGULO', cantidad: 1, width_mm: 10, height_mm: 10 },
-    { ...data.materials[0], tipo_forma: 'CIRCUNFERENCIA', cantidad: 1, radius_mm: 2 },
-    { ...data.materials[0], tipo_forma: 'POLIGONO_CONVEXO', cantidad: 1, vertices_mm: [[0, 0], [4, 0], [0, 3]] },
+    { ...data.materials[0], tipo_forma: 'CIRCUNFERENCIA', cantidad: 1, radius_mm: 5 },
+    { ...data.materials[0], tipo_forma: 'POLIGONO_CONVEXO', cantidad: 1, vertices_mm: [[0, 0], [12, 0], [0, 10]] },
   ] } });
   expect(created.status()).toBe(201); data.orders = [(await created.json()).id_pedido];
   await login(page, data.actors.all, { comparative: true }); await open(page);
@@ -447,8 +447,8 @@ test('TA-043 B07 smoke: interfaz v2, seis distribuciones y recuperacion visual r
   const inventoryBefore = await allInventory(), stockBefore = await stock(page, data);
   const created = await page.request.post(`${api}/api/orders`, { headers: data.headers, data: { id_cliente: 41, piezas: [
     { ...data.materials[0], tipo_forma: 'RECTANGULO', cantidad: 1, width_mm: 10, height_mm: 10 },
-    { ...data.materials[0], tipo_forma: 'CIRCUNFERENCIA', cantidad: 1, radius_mm: 2 },
-    { ...data.materials[0], tipo_forma: 'POLIGONO_CONVEXO', cantidad: 1, vertices_mm: [[0, 0], [4, 0], [0, 3]] },
+    { ...data.materials[0], tipo_forma: 'CIRCUNFERENCIA', cantidad: 1, radius_mm: 5 },
+    { ...data.materials[0], tipo_forma: 'POLIGONO_CONVEXO', cantidad: 1, vertices_mm: [[0, 0], [12, 0], [0, 10]] },
   ] } });
   expect(created.status()).toBe(201); data.orders = [(await created.json()).id_pedido];
 

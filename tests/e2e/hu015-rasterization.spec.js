@@ -52,7 +52,7 @@ async function tabTo(page, locator) {
 test('HU-015: flujo real de pieza cantidad 5, raster, recuperación, resolución y responsive', async ({ page, baseURL }, info) => {
   const order = await createPersistedOrder(page, [
     { tipo_forma: 'RECTANGULO', cantidad: 5, ...glass, width_mm: 800, height_mm: 600 },
-    { tipo_forma: 'RECTANGULO', cantidad: 1, ...glass, width_mm: 1, height_mm: 10 },
+    { tipo_forma: 'RECTANGULO', cantidad: 1, ...glass, width_mm: 10, height_mm: 30 },
   ]);
   const [largePiece, thinPiece] = order.piezas;
   const startStatuses = [];
@@ -178,9 +178,10 @@ test('HU-015: flujo real de pieza cantidad 5, raster, recuperación, resolución
   expect(canvasSize.width).toBeLessThan(3000);
   expect(canvasSize.height).toBeLessThan(1000);
 
+  // Pieza delgada (10 x 30 mm, el mínimo permitido es 10 mm) con celdas de 20 mm: queda en 1 columna.
   await pieceSelect.selectOption(String(thinPiece.id_pieza));
-  await resolution.fill('5');
-  await expect(page.getByRole('img', { name: `Geometría original de la pieza #${thinPiece.id_pieza}` }).locator('rect')).toHaveAttribute('width', '1');
+  await resolution.fill('20');
+  await expect(page.getByRole('img', { name: `Geometría original de la pieza #${thinPiece.id_pieza}` }).locator('rect')).toHaveAttribute('width', '10');
   const thinRequest = waitForRasterResponse(page);
   await rasterButton.click();
   const thinResponse = await thinRequest;

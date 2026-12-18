@@ -1,0 +1,745 @@
+{
+  "tipo": "componentes",
+  "titulo": "Pruebas de componentes del frontend",
+  "descripcion": "Pantallas y componentes de React renderizados con Vitest y Testing Library: formularios, tablas, diálogos, accesibilidad y mensajes de error.",
+  "estado": "CON FALLOS",
+  "comandos": [
+    "npx vitest run"
+  ],
+  "codigo_salida": 1,
+  "notas": [],
+  "resumen": {
+    "total": 775,
+    "aprobadas": 773,
+    "fallidas": 2,
+    "errores": 0,
+    "omitidas": 0,
+    "duracion_s": 45.1
+  },
+  "archivos": [
+    {
+      "archivo": "src/features/authentication/__tests__/permissions.test.jsx",
+      "total": 11,
+      "aprobadas": 11,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "src/features/authentication/__tests__/sessionCheck.test.jsx",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.67
+    },
+    {
+      "archivo": "src/features/dashboard/__tests__/dashboardApi.test.jsx",
+      "total": 12,
+      "aprobadas": 12,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.04
+    },
+    {
+      "archivo": "src/features/dashboard/__tests__/dashboardModel.test.jsx",
+      "total": 24,
+      "aprobadas": 24,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.04
+    },
+    {
+      "archivo": "src/features/dashboard/__tests__/DashboardNavigation.test.jsx",
+      "total": 12,
+      "aprobadas": 12,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 7.53
+    },
+    {
+      "archivo": "src/features/dashboard/__tests__/DashboardPage.test.jsx",
+      "total": 18,
+      "aprobadas": 18,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 5.68
+    },
+    {
+      "archivo": "src/features/dashboard/__tests__/useDashboard.test.jsx",
+      "total": 9,
+      "aprobadas": 9,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.75
+    },
+    {
+      "archivo": "src/features/inventory/__tests__/Hu014Inventory.test.jsx",
+      "total": 34,
+      "aprobadas": 34,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 26.06
+    },
+    {
+      "archivo": "src/features/inventory/__tests__/inventoryApi.test.jsx",
+      "total": 30,
+      "aprobadas": 30,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.57
+    },
+    {
+      "archivo": "src/features/inventory/__tests__/InventoryPage.test.jsx",
+      "total": 7,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 4.68
+    },
+    {
+      "archivo": "src/features/inventory/__tests__/PlanchaLimits.test.jsx",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.56
+    },
+    {
+      "archivo": "src/features/inventory/__tests__/RegistrarRetazoGeometry.test.jsx",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 5.99
+    },
+    {
+      "archivo": "src/features/inventory/__tests__/RemnantOrigin.test.jsx",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/AdmissionDiagnostic.test.jsx",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.04
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/CalculationPreview.test.jsx",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.67
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/ComparisonApiV2.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.05
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/ComparisonContract.test.jsx",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/ComparisonLifecycle.test.jsx",
+      "total": 23,
+      "aprobadas": 23,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.44
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/ComparisonV2Contract.test.jsx",
+      "total": 21,
+      "aprobadas": 21,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.06
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/ComparisonWorkspace.test.jsx",
+      "total": 10,
+      "aprobadas": 10,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 11.57
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx",
+      "total": 36,
+      "aprobadas": 34,
+      "fallidas": 2,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 34.29
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/ContractRunUI.test.jsx",
+      "total": 21,
+      "aprobadas": 21,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 5.87
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/CuttingWork.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.77
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/GroupRasterInspection.test.jsx",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 3.45
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/Hu015Rasterization.test.jsx",
+      "total": 39,
+      "aprobadas": 39,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 16.06
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/LoadControlFeedback.test.jsx",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 3.61
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/MaterialTrace.test.jsx",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.57
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/optimizationApi.test.jsx",
+      "total": 25,
+      "aprobadas": 25,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.06
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/OptimizationPage.test.jsx",
+      "total": 15,
+      "aprobadas": 15,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 7.86
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/OptimizationVisualizations.test.jsx",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.52
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/OrderingEventLimit.test.jsx",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.06
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/OriginalMeasures.test.jsx",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 3.75
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/PendingOrdersRealtime.test.jsx",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.2
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/PendingOrdersSource.test.jsx",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/PieceInspectionModel.test.jsx",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.03
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/PieceInspector.test.jsx",
+      "total": 7,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 2.15
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/PlacementScene3D.test.jsx",
+      "total": 9,
+      "aprobadas": 9,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 3.36
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/ResultsLayout.test.jsx",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.3
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/runApi.test.jsx",
+      "total": 12,
+      "aprobadas": 12,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.07
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/RunVisualization.test.jsx",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.21
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/UnifiedOptimization.test.jsx",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.97
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/UseDurableRun.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.37
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/VisualContract.test.jsx",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.05
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/VisualState.test.jsx",
+      "total": 7,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.05
+    },
+    {
+      "archivo": "src/features/orders/__tests__/BulkImportAddToOrder.test.jsx",
+      "total": 16,
+      "aprobadas": 16,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 26.07
+    },
+    {
+      "archivo": "src/features/orders/__tests__/BulkImportPanel.test.jsx",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 5.55
+    },
+    {
+      "archivo": "src/features/orders/__tests__/BulkOrdersImport.test.jsx",
+      "total": 1,
+      "aprobadas": 1,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.68
+    },
+    {
+      "archivo": "src/features/orders/__tests__/bulkOrdersModel.test.js",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "src/features/orders/__tests__/ConstrainedPieceEditor.test.jsx",
+      "total": 10,
+      "aprobadas": 10,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 13.43
+    },
+    {
+      "archivo": "src/features/orders/__tests__/CustomPieceEditor.test.jsx",
+      "total": 26,
+      "aprobadas": 26,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 25.14
+    },
+    {
+      "archivo": "src/features/orders/__tests__/FormularioPedido.test.jsx",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 3.24
+    },
+    {
+      "archivo": "src/features/orders/__tests__/GestionPedidos.test.jsx",
+      "total": 23,
+      "aprobadas": 23,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 9.24
+    },
+    {
+      "archivo": "src/features/orders/__tests__/KeyboardFocus.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 6.89
+    },
+    {
+      "archivo": "src/features/orders/__tests__/MaterialGroups.test.jsx",
+      "total": 7,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 6.6
+    },
+    {
+      "archivo": "src/features/orders/__tests__/NuevoPedido.test.jsx",
+      "total": 14,
+      "aprobadas": 14,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 15.79
+    },
+    {
+      "archivo": "src/features/orders/__tests__/NuevoPedidoFeedback.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 2.73
+    },
+    {
+      "archivo": "src/features/orders/__tests__/NuevoPedidoT03.test.jsx",
+      "total": 13,
+      "aprobadas": 13,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 12.58
+    },
+    {
+      "archivo": "src/features/orders/__tests__/OrderClientSelector.test.jsx",
+      "total": 20,
+      "aprobadas": 20,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 4.85
+    },
+    {
+      "archivo": "src/features/orders/__tests__/OrderSaveHint.test.jsx",
+      "total": 1,
+      "aprobadas": 1,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.75
+    },
+    {
+      "archivo": "src/features/orders/__tests__/sheetFit.test.js",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "src/features/orders/__tests__/TeacherFeedback.test.jsx",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 2.41
+    },
+    {
+      "archivo": "src/features/users/__tests__/RolePermissions.test.jsx",
+      "total": 12,
+      "aprobadas": 12,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 3.45
+    },
+    {
+      "archivo": "src/features/users/__tests__/userFilters.test.jsx",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "src/features/users/__tests__/userFormRules.test.js",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "src/features/users/__tests__/UsersPage.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.84
+    },
+    {
+      "archivo": "src/features/users/__tests__/UsersPageFilters.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.71
+    },
+    {
+      "archivo": "src/features/users/__tests__/UsersPageManagement.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 2.38
+    },
+    {
+      "archivo": "src/shared/__tests__/httpErrors.test.js",
+      "total": 23,
+      "aprobadas": 23,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.06
+    },
+    {
+      "archivo": "src/shared/__tests__/numericLimits.test.js",
+      "total": 15,
+      "aprobadas": 15,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "src/shared/__tests__/serverEvents.test.js",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.5
+    },
+    {
+      "archivo": "src/shared/__tests__/sidebarNavigation.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 2.66
+    },
+    {
+      "archivo": "src/shared/__tests__/stagingNavigation.test.jsx",
+      "total": 1,
+      "aprobadas": 1,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 2.13
+    },
+    {
+      "archivo": "src/shared/components/__tests__/ConfirmDialog.test.jsx",
+      "total": 7,
+      "aprobadas": 7,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 1.19
+    },
+    {
+      "archivo": "src/shared/components/__tests__/ErrorBoundary.test.jsx",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.44
+    },
+    {
+      "archivo": "src/shared/components/__tests__/FeedbackMessage.test.jsx",
+      "total": 5,
+      "aprobadas": 5,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.28
+    },
+    {
+      "archivo": "src/shared/components/__tests__/FieldError.test.jsx",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.27
+    },
+    {
+      "archivo": "src/shared/components/__tests__/LoadingAndEmptyState.test.jsx",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.36
+    },
+    {
+      "archivo": "src/shared/hooks/__tests__/useManagementView.test.jsx",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.1
+    }
+  ],
+  "fallos": [
+    {
+      "archivo": "src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx",
+      "prueba": "manual v2 confirmation keeps history after reload, lost response=false",
+      "estado": "fallida",
+      "segundos": 5.3727709,
+      "mensaje": "Test timed out in 5000ms."
+    },
+    {
+      "archivo": "src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx",
+      "prueba": "manual v2 confirmation keeps history after reload, lost response=true",
+      "estado": "fallida",
+      "segundos": 5.4910674,
+      "mensaje": "Test timed out in 5000ms."
+    }
+  ],
+  "fecha": "2026-12-18 01:18:10 (hora de Lima)",
+  "entorno": {
+    "sistema": "Windows_NT 10.0.26300",
+    "node": "v22.20.0",
+    "cpus": 32
+  }
+}

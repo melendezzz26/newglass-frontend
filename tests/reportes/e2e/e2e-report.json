@@ -1,0 +1,196 @@
+{
+  "tipo": "e2e",
+  "titulo": "Pruebas E2E del frontend (Playwright)",
+  "descripcion": "Flujos completos en un navegador real contra un backend local con PostgreSQL: pedidos, clientes, inventario, optimización y confirmación. Ver las fichas en tests/e2e/docs/.",
+  "estado": "CON FALLOS",
+  "comandos": [
+    "npx playwright test"
+  ],
+  "codigo_salida": 1,
+  "notas": [],
+  "resumen": {
+    "total": 160,
+    "aprobadas": 158,
+    "fallidas": 0,
+    "errores": 2,
+    "omitidas": 0,
+    "duracion_s": 479.5
+  },
+  "archivos": [
+    {
+      "archivo": "en-ux-004-cancel.spec.js",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 7.72
+    },
+    {
+      "archivo": "hu007-custom-piece.spec.js",
+      "total": 30,
+      "aprobadas": 30,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 20.11
+    },
+    {
+      "archivo": "hu007-order-integration.spec.js",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 10.73
+    },
+    {
+      "archivo": "hu012-client-order.spec.js",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 11.75
+    },
+    {
+      "archivo": "hu014-inventory-writeoff.spec.js",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 4.87
+    },
+    {
+      "archivo": "hu015-rasterization.spec.js",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 9.19
+    },
+    {
+      "archivo": "hu017-unified-flow.spec.js",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 21.62
+    },
+    {
+      "archivo": "hu018-bulk-import.spec.js",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 8.11
+    },
+    {
+      "archivo": "optimization-comparison.spec.js",
+      "total": 26,
+      "aprobadas": 24,
+      "fallidas": 0,
+      "errores": 2,
+      "omitidas": 0,
+      "segundos": 168.95
+    },
+    {
+      "archivo": "optimization-policy-audit.spec.js",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 27.09
+    },
+    {
+      "archivo": "s1-optimization-ui.spec.js",
+      "total": 24,
+      "aprobadas": 24,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 83.49
+    },
+    {
+      "archivo": "s1-post-review.spec.js",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 9.66
+    },
+    {
+      "archivo": "sse-live-orders.spec.js",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 42.36
+    },
+    {
+      "archivo": "ta-dashboard.spec.js",
+      "total": 22,
+      "aprobadas": 22,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 32.43
+    },
+    {
+      "archivo": "ta036-retazo-personalizado.spec.js",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 2.83
+    },
+    {
+      "archivo": "ta037-load-feedback.spec.js",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 4.74
+    },
+    {
+      "archivo": "ta046-keyboard.spec.js",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 4.07
+    }
+  ],
+  "fallos": [
+    {
+      "archivo": "optimization-comparison.spec.js",
+      "prueba": "TA-043 B02 smoke: historia v1 y FF intacta después del upgrade PostgreSQL",
+      "estado": "error",
+      "segundos": 4.303,
+      "mensaje": "Command failed: python -c \"\"\"B02 schema round-trip on the private PostgreSQL started for this Playwright phase.\"\"\""
+    },
+    {
+      "archivo": "optimization-comparison.spec.js",
+      "prueba": "TA-043 B02 smoke: historia v1 y FF intacta después del upgrade PostgreSQL",
+      "estado": "error",
+      "segundos": 3.696,
+      "mensaje": "Command failed: python -c \"\"\"B02 schema round-trip on the private PostgreSQL started for this Playwright phase.\"\"\""
+    }
+  ],
+  "fecha": "2026-12-18 01:32:34 (hora de Lima)",
+  "entorno": {
+    "sistema": "Linux 6.18.33.2-microsoft-standard-WSL2",
+    "node": "v22.20.0",
+    "cpus": 32
+  }
+}

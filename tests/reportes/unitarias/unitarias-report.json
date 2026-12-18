@@ -1,0 +1,190 @@
+{
+  "tipo": "unitarias",
+  "titulo": "Pruebas unitarias del frontend",
+  "descripcion": "Modelos y reglas de la interfaz probados de forma aislada con node --test: geometría, importación CSV, progreso de optimización y validaciones.",
+  "estado": "APROBADO",
+  "comandos": [
+    "node --test tests/unit/*.test.js"
+  ],
+  "codigo_salida": 0,
+  "notas": [],
+  "resumen": {
+    "total": 225,
+    "aprobadas": 225,
+    "fallidas": 0,
+    "errores": 0,
+    "omitidas": 0,
+    "duracion_s": 2.8
+  },
+  "archivos": [
+    {
+      "archivo": "tests/unit/beamFallbackModel.test.js",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0
+    },
+    {
+      "archivo": "tests/unit/bulkImportModel.test.js",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0
+    },
+    {
+      "archivo": "tests/unit/comparisonV2Cancellation.test.js",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0
+    },
+    {
+      "archivo": "tests/unit/constrainedGeometry.test.js",
+      "total": 22,
+      "aprobadas": 22,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/convexityValidation.test.js",
+      "total": 46,
+      "aprobadas": 46,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/dashboardResponses.test.js",
+      "total": 6,
+      "aprobadas": 6,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0
+    },
+    {
+      "archivo": "tests/unit/distributedProgress.test.js",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.02
+    },
+    {
+      "archivo": "tests/unit/e2eGate.test.js",
+      "total": 8,
+      "aprobadas": 8,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.26
+    },
+    {
+      "archivo": "tests/unit/e2ePhases.test.js",
+      "total": 27,
+      "aprobadas": 27,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.16
+    },
+    {
+      "archivo": "tests/unit/firstFitModel.test.js",
+      "total": 10,
+      "aprobadas": 10,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/geometryScaling.test.js",
+      "total": 40,
+      "aprobadas": 40,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/layoutEquivalenceModel.test.js",
+      "total": 3,
+      "aprobadas": 3,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.03
+    },
+    {
+      "archivo": "tests/unit/materialGroups.test.js",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0
+    },
+    {
+      "archivo": "tests/unit/originalMeasures.test.js",
+      "total": 4,
+      "aprobadas": 4,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0
+    },
+    {
+      "archivo": "tests/unit/placementScene.test.js",
+      "total": 9,
+      "aprobadas": 9,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/rasterInspection.test.js",
+      "total": 2,
+      "aprobadas": 2,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0
+    },
+    {
+      "archivo": "tests/unit/runContract.test.js",
+      "total": 11,
+      "aprobadas": 11,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0.01
+    },
+    {
+      "archivo": "tests/unit/staging.test.js",
+      "total": 17,
+      "aprobadas": 17,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0,
+      "segundos": 0
+    }
+  ],
+  "fallos": [],
+  "fecha": "2026-12-18 01:16:47 (hora de Lima)",
+  "entorno": {
+    "sistema": "Windows_NT 10.0.26300",
+    "node": "v22.20.0",
+    "cpus": 32
+  }
+}

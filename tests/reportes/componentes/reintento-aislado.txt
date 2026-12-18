@@ -1,0 +1,55 @@
+Reintento aislado: pruebas de componentes de ComparisonWorkspaceV2
+Fecha: 2026-12-18 01:40:27 (hora de Lima)
+Entorno: Windows 11 (Git Bash), Node v22.20.0
+Repositorio: newglass-frontend, commit 094f84b721ed49591b1e560e8835c45f0283807e (main)
+Comando (desde la raíz de newglass-frontend):
+  npx vitest run src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx
+Motivo: en componentes-report.json las 2 variantes de 'manual v2 confirmation keeps history
+after reload' fallaron por 'Test timed out in 5000ms' (5,4-5,5 s) dentro de la suite completa
+de 775 pruebas. Aquí se ejecuta solo ese archivo, sin cambiar código ni límites.
+------------------------------------------------------------------------
+
+ RUN  v5.0.3 C:/Users/Usuario/Desktop/Repo Taller 1/clean-install/newglass-frontend
+
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > Staging abre en V2 y solo inicia comparaciones de seis motores 327ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > Staging conserva la consulta del historial V1 145ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > distributed V2 displays a queued work, polls once per cycle and retains ownership on remount 109ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > distributed V2 shows the illustrative calculation only on the engine in progress 108ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > a 410 visual stream switches to persisted snapshots without retrying the visual stream 1112ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > shows the applied separation 0 mm across all six methods and comparison 443ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > shows the applied separation 0.01 mm across all six methods and comparison 288ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > comparison-v2 reuses seven dynamic tabs and requires a manual choice before confirmation 278ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > manual v2 confirmation keeps history after reload, lost response=false 915ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > manual v2 confirmation keeps history after reload, lost response=true 957ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > a pending FF selection keeps its native radio checked and focused until the durable response arrives 528ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > a pending BF selection keeps its native radio checked and focused until the durable response arrives 536ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > a pending WF selection keeps its native radio checked and focused until the durable response arrives 511ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > a pending HF selection keeps its native radio checked and focused until the durable response arrives 529ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > a pending M5 selection keeps its native radio checked and focused until the durable response arrives 493ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > a pending M6-BS selection keeps its native radio checked and focused until the durable response arrives 513ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > failed selection status 0 restores the last durable choice and never confirms 721ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > failed selection status 409 restores the last durable choice and never confirms 687ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > v2 conflict refreshes durable state and preserves the manual selection 754ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > a network failure before commit retains the same idempotent operation on retry 1013ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > v2 confirmation requires the confirmation permission 176ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > partial M6 and failed HF remain independent and retain their actual diagnostics 401ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > a method cancelled before dispatch does not appear to have exhausted its own memory 216ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > M6 completed by the First Fit fallback says so in the method details 113ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > M6 without fallback counters shows no fallback label 108ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > reloading a v2 comparison consults its durable ID without starting another comparison 77ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > explicit idempotency-key recovery uses the v2 profile without starting a second comparison 381ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > history opens a saved comparison without IDs entered or another calculation 277ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > confirmation waits for the selected material proposal to load 251ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > EN-UX-004 requires explicit confirmation and never claims worker closure on HTTP 202 257ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > EN-UX-004 preserves a cancellation after reload without new optimization or fake cancel 298ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > EN-UX-004 retries a stale supervisor version with one stable cancellation key 196ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > EN-UX-004 shows a cancelled engine as an intentional stop, not a technical error or live replay 168ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > EN-UX-004 double confirmation click sends only one cancellation request 124ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > EN-UX-004 network failure keeps one operation key and never invents a cancelled terminal 197ms
+ ✓ src/features/optimization/__tests__/ComparisonWorkspaceV2.test.jsx > con notificaciones del servidor en vivo desaparece "Actualizar resultado" (observación docente) 37ms
+
+ Test Files  1 passed (1)
+      Tests  36 passed (36)
+   Start at  01:40:31
+   Duration  17.61s (tests 82%, environment 10%, transform 5%, setup 2%, import 1%)
+

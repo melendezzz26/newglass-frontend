@@ -1,0 +1,23 @@
+{
+  "tipo": "lint",
+  "titulo": "Análisis estático del frontend (ESLint)",
+  "descripcion": "ESLint revisa todo el código del frontend con las reglas de React y de hooks del proyecto.",
+  "estado": "APROBADO",
+  "comandos": [
+    "npx eslint ."
+  ],
+  "notas": [],
+  "resumen": {
+    "archivos_revisados": 278,
+    "errores": 0,
+    "avisos": 0,
+    "duracion_s": 8.5
+  },
+  "problemas": [],
+  "fecha": "2026-12-18 01:18:29 (hora de Lima)",
+  "entorno": {
+    "sistema": "Windows_NT 10.0.26300",
+    "node": "v22.20.0",
+    "cpus": 32
+  }
+}

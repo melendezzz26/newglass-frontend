@@ -1,0 +1,73 @@
+Reintento de TA-043 B02 en su fase propia (como la fase 'b02' de scripts/run-e2e-phases.js)
+Fecha: 2026-12-18 01:41:01 (hora de Lima)
+Entorno: WSL2 Ubuntu 24.04 (6.18.33.2-microsoft-standard-WSL2), Node v22.20.0, Python 3.11.9, initdb (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+Frontend: newglass-frontend, commit 094f84b721ed49591b1e560e8835c45f0283807e (main)
+Backend:  newglass-backend, commit 106d6f4e4118844589e594fff91f9441cb8356ae (main; igual a .github/backend-e2e.sha)
+Variables (las mismas del job e2e de .github/workflows/ci.yml):
+  NEWGLASS_REQUIRE_POSTGRES=1 PYTHON_DOTENV_DISABLED=1 PLAYWRIGHT_CHANNEL=chromium
+Comando (desde la raíz de newglass-frontend):
+  npx playwright test --reporter=list --grep "TA-043 B02 smoke"
+Motivo: en e2e-report.json este escenario dio error en escritorio y móvil. b02_roundtrip.py:51
+exige 0 comparaciones CMP-v2 en la base, pero test:report corre los 160 escenarios en una sola
+pasada y otras pruebas ya habían creado comparaciones v2. El CI ejecuta B02 en una fase propia
+(base recién creada); aquí se reproduce esa fase sin cambiar código.
+------------------------------------------------------------------------
+
+Running 2 tests using 1 worker
+
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade s3ops01a001 -> s2sec02a001, Operación segura y endurecimiento de la base (auditoría NG-06, NG-09, NG-11, NG-20, NG-22, NG-23, NG-59).
+INFO  [alembic.runtime.migration] Running downgrade s2sec02a001 -> s2conc01a500, Revoke the service role's privileges on internal coordination objects.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01a500 -> s2conc01b400, Variable V2 capacity and a durable, serialized autoscaling plan.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b400 -> s2conc01b300, EN-CONC-001: two stable slot identities with opt-in Linux resource attestation.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b300 -> s2conc01b210, EN-CONC-001: bounded progress and frozen inventory references.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b210 -> s2conc01b200, EN-CONC-001: admit standalone FF to the shared worker queue.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b200 -> s2conc01b100, EN-CONC-001 2B.2: generation, attempt evidence and mixed admission.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b100 -> s2sec01a1b2c, EN-CONC-001 2B.1: durable worker ownership and one global slot.
+INFO  [alembic.runtime.migration] Running downgrade s2sec01a1b2c -> s2cmp02d4e6f8, EN-SEC-001: tabla de intentos fallidos de inicio de sesión por cuenta e IP.
+INFO  [alembic.runtime.migration] Running downgrade s2cmp02d4e6f8 -> s2cmp01a1b2c, TA-043/B02: widen the method CHECK; no historical data transformations.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade s2cmp01a1b2c -> s2cmp02d4e6f8, TA-043/B02: widen the method CHECK; no historical data transformations.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade s2cmp02d4e6f8 -> s2sec01a1b2c, EN-SEC-001: tabla de intentos fallidos de inicio de sesión por cuenta e IP.
+INFO  [alembic.runtime.migration] Running upgrade s2sec01a1b2c -> s2conc01b100, EN-CONC-001 2B.1: durable worker ownership and one global slot.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b100 -> s2conc01b200, EN-CONC-001 2B.2: generation, attempt evidence and mixed admission.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b200 -> s2conc01b210, EN-CONC-001: admit standalone FF to the shared worker queue.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b210 -> s2conc01b300, EN-CONC-001: bounded progress and frozen inventory references.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b300 -> s2conc01b400, EN-CONC-001: two stable slot identities with opt-in Linux resource attestation.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b400 -> s2conc01a500, Variable V2 capacity and a durable, serialized autoscaling plan.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01a500 -> s2sec02a001, Revoke the service role's privileges on internal coordination objects.
+INFO  [alembic.runtime.migration] Running upgrade s2sec02a001 -> s3ops01a001, Operación segura y endurecimiento de la base (auditoría NG-06, NG-09, NG-11, NG-20, NG-22, NG-23, NG-59).
+  ✓  1 [chromium-desktop] › tests/e2e/optimization-comparison.spec.js:710:1 › TA-043 B02 smoke: historia v1 y FF intacta después del upgrade PostgreSQL (6.4s)
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade s3ops01a001 -> s2sec02a001, Operación segura y endurecimiento de la base (auditoría NG-06, NG-09, NG-11, NG-20, NG-22, NG-23, NG-59).
+INFO  [alembic.runtime.migration] Running downgrade s2sec02a001 -> s2conc01a500, Revoke the service role's privileges on internal coordination objects.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01a500 -> s2conc01b400, Variable V2 capacity and a durable, serialized autoscaling plan.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b400 -> s2conc01b300, EN-CONC-001: two stable slot identities with opt-in Linux resource attestation.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b300 -> s2conc01b210, EN-CONC-001: bounded progress and frozen inventory references.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b210 -> s2conc01b200, EN-CONC-001: admit standalone FF to the shared worker queue.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b200 -> s2conc01b100, EN-CONC-001 2B.2: generation, attempt evidence and mixed admission.
+INFO  [alembic.runtime.migration] Running downgrade s2conc01b100 -> s2sec01a1b2c, EN-CONC-001 2B.1: durable worker ownership and one global slot.
+INFO  [alembic.runtime.migration] Running downgrade s2sec01a1b2c -> s2cmp02d4e6f8, EN-SEC-001: tabla de intentos fallidos de inicio de sesión por cuenta e IP.
+INFO  [alembic.runtime.migration] Running downgrade s2cmp02d4e6f8 -> s2cmp01a1b2c, TA-043/B02: widen the method CHECK; no historical data transformations.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade s2cmp01a1b2c -> s2cmp02d4e6f8, TA-043/B02: widen the method CHECK; no historical data transformations.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade s2cmp02d4e6f8 -> s2sec01a1b2c, EN-SEC-001: tabla de intentos fallidos de inicio de sesión por cuenta e IP.
+INFO  [alembic.runtime.migration] Running upgrade s2sec01a1b2c -> s2conc01b100, EN-CONC-001 2B.1: durable worker ownership and one global slot.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b100 -> s2conc01b200, EN-CONC-001 2B.2: generation, attempt evidence and mixed admission.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b200 -> s2conc01b210, EN-CONC-001: admit standalone FF to the shared worker queue.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b210 -> s2conc01b300, EN-CONC-001: bounded progress and frozen inventory references.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b300 -> s2conc01b400, EN-CONC-001: two stable slot identities with opt-in Linux resource attestation.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01b400 -> s2conc01a500, Variable V2 capacity and a durable, serialized autoscaling plan.
+INFO  [alembic.runtime.migration] Running upgrade s2conc01a500 -> s2sec02a001, Revoke the service role's privileges on internal coordination objects.
+INFO  [alembic.runtime.migration] Running upgrade s2sec02a001 -> s3ops01a001, Operación segura y endurecimiento de la base (auditoría NG-06, NG-09, NG-11, NG-20, NG-22, NG-23, NG-59).
+  ✓  2 [chromium-mobile] › tests/e2e/optimization-comparison.spec.js:710:1 › TA-043 B02 smoke: historia v1 y FF intacta después del upgrade PostgreSQL (5.9s)
+
+  2 passed (19.2s)
